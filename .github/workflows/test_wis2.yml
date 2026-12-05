@@ -30,18 +30,18 @@ jobs:
           python -c "
           import time
           import sys
-          from datetime import datetime
+          from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
           from ecmwf.opendata import Client
 
           client = Client(source='ecmwf', model='ifs', resol='0p25')
-          run_date = datetime.now(ZoneInfo('Australia/Melbourne')).date()
+          run_date = datetime.now(ZoneInfo('Australia/Melbourne')).date() - timedelta(days=1)
           
           print(f'Starting live polling for the 12Z ECMWF-IFS data run on {run_date}...')
           
           while True:
               try:
-                  # Pin retries to the Melbourne calendar date captured at startup.
+                  # Pin retries to yesterday's Melbourne calendar date.
                   client.retrieve(
                       date=run_date,
                       time=12,                # Explicitly looking for the 12Z run
