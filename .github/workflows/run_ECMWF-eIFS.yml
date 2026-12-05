@@ -1,10 +1,7 @@
 name: "ECMWF-eIFS 12Z" 
 
 on:
-  schedule:
-    ### Starts early (e.g., 18:30 UTC) to actively poll for the 12Z data release window
-    - cron: '48 18 * * *'
-  workflow_dispatch: # Allows manual execution from the GitHub Actions UI
+  workflow_dispatch: # Allows execution from the GitHub Actions UI or API
 
 jobs:
   build:
@@ -14,7 +11,7 @@ jobs:
     steps:
       - name: Get current date
         id: date
-        run: echo "START_TIME=$(date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_ENV
+        run: echo "START_TIME=$(TZ=Australia/Melbourne date +'%Y-%m-%d %H:%M:%S')" >> $GITHUB_ENV
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,16 +30,20 @@ jobs:
           python -c "
           import time
           import sys
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
           from ecmwf.opendata import Client
+
           client = Client(source='ecmwf', model='ifs', resol='0p25')
+          run_date = datetime.now(ZoneInfo('Australia/Melbourne')).date() - timedelta(days=1)
           
-          print('Starting live polling for the latest 12Z ECMWF-IFS data run...')
+          print(f'Starting live polling for the 12Z ECMWF-IFS data run on {run_date}...')
           
           while True:
               try:
-                  # Pulls the 12 UTC run for the current operational date tracker
+                  # Pin retries to yesterday's Melbourne calendar date.
                   client.retrieve(
-                      date=0,                 # 0 means 'today'. Change to -1 if checking for previous day.
+                      date=run_date,
                       time=12,                # Explicitly looking for the 12Z run
                       step=12,                # Your forecast step requirement
                       stream='enfo',          
