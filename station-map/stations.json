@@ -1,16 +1,38 @@
 [
-  {"name": "Sydney Airport", "state": "NSW", "product": "IDN60901", "wmo": "94767"},
-  {"name": "Canberra Airport", "state": "ACT", "product": "IDN60903", "wmo": "94926"},
-  {"name": "Albury Airport", "state": "NSW", "product": "IDN60901", "wmo": "95896"},
-  {"name": "Armidale Airport", "state": "NSW", "product": "IDN60901", "wmo": "95773"},
-  {"name": "Ballina Byron Gateway Airport", "state": "NSW", "product": "IDN60901", "wmo": "94596"},
-  {"name": "Broken Hill Airport", "state": "NSW", "product": "IDN60901", "wmo": "94691"},
-  {"name": "Coffs Harbour Airport", "state": "NSW", "product": "IDN60901", "wmo": "95729"},
-  {"name": "Cooma-Snowy Mountains Airport", "state": "NSW", "product": "IDN60901", "wmo": "94921"},
-  {"name": "Melbourne Airport", "state": "VIC", "product": "IDV60901", "wmo": "94866"},
-  {"name": "Brisbane Airport", "state": "QLD", "product": "IDQ60901", "wmo": "94576"},
-  {"name": "Adelaide Airport", "state": "SA", "product": "IDS60901", "wmo": "94672"},
-  {"name": "Perth Airport", "state": "WA", "product": "IDW60901", "wmo": "94610"},
-  {"name": "Hobart Airport", "state": "TAS", "product": "IDT60901", "wmo": "94970"},
-  {"name": "Darwin Airport", "state": "NT", "product": "IDD60901", "wmo": "94120"}
+  {
+    "name": "Sydney Airport",
+    "state": "NSW",
+    "product": "IDN60901",
+    "wmo": "94767"
+  },
+  {
+    "name": "Canberra Airport",
+    "state": "ACT",
+    "product": "IDN60903",
+    "wmo": "94926"
+  },
+  {
+    "name": "Melbourne Airport",
+    "state": "VIC",
+    "product": "IDV60901",
+    "wmo": "94866"
+  },
+  {
+    "name": "Brisbane Airport",
+    "state": "QLD",
+    "product": "IDQ60901",
+    "wmo": "94576"
+  },
+  {
+    "name": "Hobart Airport",
+    "state": "TAS",
+    "product": "IDT60901",
+    "wmo": "94970"
+  },
+  {
+    "name": "Darwin Airport",
+    "state": "NT",
+    "product": "IDD60901",
+    "wmo": "94120"
+  }
 ]
