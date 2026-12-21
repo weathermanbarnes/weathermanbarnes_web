@@ -1,0 +1,44 @@
+name: Station map update
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: station-map-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run station map tests
+        run: python3 -m unittest discover -s station-map/tests -v
+
+      - name: Fetch BoM observations
+        run: python3 station-map/ingest/fetch_observations.py
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add station-map/data/current.json
+          if git diff --cached --quiet; then
+            echo "No change in observations."
+          else
+            git commit -m "Update station observations"
+            git push
+          fi
