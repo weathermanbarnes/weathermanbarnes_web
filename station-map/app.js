@@ -138,6 +138,50 @@ function dailyExtremeAnnotations(times, values, yref) {
   return annotations;
 }
 
+function localMs(t) {
+  return Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12));
+}
+
+// BoM rain_trace is the rain since 09:00 local, so each 9am-to-9am window starts at zero.
+function rainWindowKey(t) {
+  return new Date(localMs(t) - 9 * 3600e3).toISOString().slice(0, 10);
+}
+
+function hourlyRain(times, trace) {
+  const hourly = {};
+  let prev = null;
+  let prevWindow = null;
+  times.forEach((t, i) => {
+    const value = trace[i];
+    if (value === null) {
+      prev = null;
+      return;
+    }
+    const window = rainWindowKey(t);
+    let delta = prev !== null && window === prevWindow ? value - prev : value;
+    delta = Math.max(0, delta);
+    prev = value;
+    prevWindow = window;
+    const hour = t.slice(0, 10);
+    hourly[hour] = (hourly[hour] || 0) + delta;
+  });
+  return Object.keys(hourly).sort().map((hour) => ({
+    x: toIsoTime(`${hour}0000`), total: hourly[hour],
+  }));
+}
+
+function rainWindowTotals(times, trace) {
+  const totals = {};
+  times.forEach((t, i) => {
+    if (trace[i] === null) return;
+    const window = rainWindowKey(t);
+    totals[window] = Math.max(totals[window] ?? 0, trace[i]);
+  });
+  return Object.keys(totals).sort().map((window) => ({
+    x: `${window} 09:00`, total: totals[window],
+  }));
+}
+
 function buildChart(station, history) {
   const x = history.time.map(toIsoTime);
   const temp = history.air_temp.map(toNumber);
@@ -146,13 +190,9 @@ function buildChart(station, history) {
   const windDeg = history.wind_dir.map((d) => (d in COMPASS_DEG ? COMPASS_DEG[d] : null));
   const gustKt = kmhToKt(history.gust_kmh.map(toNumber));
   const windKt = kmhToKt(history.wind_spd_kmh.map(toNumber));
-  const rain = history.rain_trace.map(toNumber);
-
-  const rainDaily = groupByDay(history.time).map((idx) => ({
-    x: toIsoTime(history.time[idx[Math.floor(idx.length / 2)]]),
-    total: idx.reduce((sum, i) => sum + (rain[i] || 0), 0),
-  }));
-  const maxRain = Math.max(0, ...rain.filter((v) => v !== null));
+  const hourlyRainMm = hourlyRain(history.time, history.rain_trace.map(toNumber));
+  const windowTotals = rainWindowTotals(history.time, history.rain_trace.map(toNumber));
+  const maxRain = Math.max(0, ...hourlyRainMm.map((d) => d.total), ...windowTotals.map((d) => d.total));
 
   const traces = [
     { x, y: temp, name: 'Temperature', yaxis: 'y', line: { color: CHART_COLORS.temp, width: 2 } },
@@ -160,9 +200,10 @@ function buildChart(station, history) {
     { x, y: mslp, name: 'MSLP', yaxis: 'y2', line: { color: CHART_COLORS.mslp, width: 2 } },
     { x, y: windDeg, name: 'Wind direction', yaxis: 'y3', mode: 'markers',
       marker: { color: CHART_COLORS.wind, size: 3 }, hovertext: history.wind_dir, hoverinfo: 'x+text' },
-    { x, y: gustKt, name: 'Gusts (kt)', yaxis: 'y4', line: { color: CHART_COLORS.gust, width: 1.5 } },
-    { x, y: windKt, name: 'Wind speed (kt)', yaxis: 'y5', line: { color: CHART_COLORS.wind, width: 1.5 } },
-    { x, y: rain, name: 'Rain (mm)', type: 'bar', yaxis: 'y6', marker: { color: CHART_COLORS.rain } },
+    { x, y: gustKt, name: 'Gusts (kt)', yaxis: 'y4', mode: 'lines', line: { color: CHART_COLORS.gust, width: 1.5 } },
+    { x, y: windKt, name: 'Wind speed (kt)', yaxis: 'y5', mode: 'lines', line: { color: CHART_COLORS.wind, width: 1.5 } },
+    { x: hourlyRainMm.map((d) => d.x), y: hourlyRainMm.map((d) => d.total), name: 'Rain (mm/hr)',
+      type: 'bar', yaxis: 'y6', marker: { color: CHART_COLORS.rain } },
   ];
 
   const midnights = dayStarts(history.time).map(toIsoTime);
@@ -173,7 +214,7 @@ function buildChart(station, history) {
 
   const annotations = [
     ...dailyExtremeAnnotations(history.time, temp, 'y'),
-    ...rainDaily.map((d) => ({
+    ...windowTotals.map((d) => ({
       x: d.x, y: Math.max(1.5, maxRain * 1.2) * 0.9, xref: 'x', yref: 'y6', showarrow: false,
       text: d.total.toFixed(1), font: { size: 11, color: CHART_COLORS.rainTotal },
     })),
@@ -204,7 +245,7 @@ function buildChart(station, history) {
       ticktext: ['N', 'E', 'S', 'W', 'N'], showgrid: false },
     yaxis4: axis([0.26, 0.46], { title: { text: 'Gusts [kt]' } }),
     yaxis5: { overlaying: 'y4', side: 'right', showgrid: false, title: { text: 'Wind speed [kt]' } },
-    yaxis6: axis([0, 0.22], { title: { text: 'Precipitation [mm]' },
+    yaxis6: axis([0, 0.22], { title: { text: 'Rain [mm/hr]' },
       range: [0, Math.max(1.5, maxRain * 1.2)] }),
   };
   return { traces, layout };
