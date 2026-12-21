@@ -6,14 +6,8 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe BoM URLs
+      - name: Probe BoM station list
         run: |
-          for id in IDN60901.95896 IDN60901.95773 IDN60901.94596 IDN60901.94691 IDN60901.95729 IDN60901.94921 IDS60901.94672 IDW60901.94610 IDN60901.94767 IDV60901.94866; do
-            p=${id%%.*}
-            for ext in json axf; do
-              code=$(curl -s -o /tmp/out.$ext -w "%{http_code}" -A "Mozilla/5.0" "https://reg.bom.gov.au/fwo/$p/$id.$ext")
-              echo "$id.$ext -> $code bytes=$(wc -c < /tmp/out.$ext)"
-            done
-          done
-          echo "--- axf sample (Adelaide)"; curl -s -A "Mozilla/5.0" https://reg.bom.gov.au/fwo/IDS60901/IDS60901.94672.axf | head -30 | cut -c1-200
-          echo "--- json sample (Sydney)"; curl -s -A "Mozilla/5.0" https://reg.bom.gov.au/fwo/IDN60901/IDN60901.94767.json | head -c 600
+          curl -s -A "Mozilla/5.0" -o stations.txt -w "%{http_code}\n" http://www.bom.gov.au/climate/data/lists_by_element/stations_40.txt
+          head -3 stations.txt | cut -c1-300
+          grep -iE "airport|adelaide|perth|albury|armidale|ballina|broken hill|coffs|cooma|wagga|bendigo|mildura|launceston|hobart|canberra" stations.txt | cut -c1-200 | head -120
