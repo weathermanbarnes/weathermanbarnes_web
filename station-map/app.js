@@ -127,11 +127,12 @@ function dailyExtremeAnnotations(times, values, yref) {
     if (!valid.length) return;
     const hi = valid.reduce((a, b) => (values[b] > values[a] ? b : a));
     const lo = valid.reduce((a, b) => (values[b] < values[a] ? b : a));
-    [[hi, -12], [lo, 14]].forEach(([i, shift]) => {
+    [[hi, -14, '#b00000'], [lo, 16, '#0b4f9c']].forEach(([i, shift, color]) => {
       annotations.push({
         x: toIsoTime(times[i]), y: values[i], xref: 'x', yref,
-        text: values[i].toFixed(1), showarrow: false, yshift: shift,
-        font: { size: 11, color: '#000' },
+        text: `<b>${values[i].toFixed(1)}</b>`, showarrow: false, yshift: shift,
+        font: { size: 13, color },
+        bgcolor: 'rgba(255,255,255,0.85)', borderpad: 2,
       });
     });
   });
@@ -221,6 +222,8 @@ function buildChart(station, history) {
     { x: hourlyRainMm.map((d) => d.x), y: hourlyRainMm.map((d) => d.total), name: 'Rain (mm/hr)',
       type: 'bar', yaxis: 'y6', width: 3600e3,
       marker: { color: CHART_COLORS.rain, line: { color: CHART_COLORS.rainOutline, width: 1 } } },
+    { x, y: history.rain_trace.map(toNumber), name: '24h accumulation (mm)', yaxis: 'y7', mode: 'lines',
+      line: { color: CHART_COLORS.rainTotal, width: 2 } },
   ];
 
   const midnights = dayStarts(history.time).map(toIsoTime);
@@ -245,25 +248,33 @@ function buildChart(station, history) {
   const axis = (domain, extra = {}) => ({
     domain, showgrid: true, gridcolor: '#e5e5e5', zeroline: false, ...extra,
   });
+  const panels = [[0.76, 0.97], [0.53, 0.7], [0.27, 0.44], [0, 0.19]];
+  const panelBands = panels.map(([y0, y1]) => ({
+    type: 'rect', xref: 'paper', yref: 'paper', x0: 0, x1: 1, y0, y1,
+    fillcolor: '#f4f6f8', line: { color: '#c8ced6', width: 1 }, layer: 'below',
+  }));
+
   const layout = {
     title: {
       text: `${station.name}, ${station.state}<br><span style="font-size:13px">${summaryText(station)}</span>`,
       x: 0.5,
     },
-    height: 900,
+    height: 1050,
     margin: { l: 70, r: 70, t: 110, b: 80 },
     showlegend: false,
-    shapes: dayLines,
+    shapes: [...panelBands, ...dayLines],
     annotations,
     xaxis: { anchor: 'y6', gridcolor: '#ccc', tickmode: 'array', tickvals: midnights, ticktext: tickText },
-    yaxis: axis([0.74, 0.97], { title: { text: 'Temp [°C]' } }),
-    yaxis2: axis([0.5, 0.7], { title: { text: 'MSLP [hPa]' } }),
+    yaxis: axis(panels[0], { title: { text: 'Temp [°C]' } }),
+    yaxis2: axis(panels[1], { title: { text: 'MSLP [hPa]' } }),
     yaxis3: { overlaying: 'y2', side: 'right', range: [0, 360], tickvals: [0, 90, 180, 270, 360],
       ticktext: ['N', 'E', 'S', 'W', 'N'], showgrid: false },
-    yaxis4: axis([0.26, 0.46], { title: { text: 'Gusts [kt]' } }),
+    yaxis4: axis(panels[2], { title: { text: 'Gusts [kt]' } }),
     yaxis5: { overlaying: 'y4', side: 'right', showgrid: false, title: { text: 'Wind speed [kt]' } },
-    yaxis6: axis([0, 0.22], { title: { text: 'Rain [mm/hr]' },
+    yaxis6: axis(panels[3], { title: { text: 'Rain [mm/hr]' },
       range: [0, Math.max(1.5, maxRain * 1.2)] }),
+    yaxis7: { overlaying: 'y6', side: 'right', showgrid: false, rangemode: 'tozero',
+      title: { text: '24h accum [mm]' } },
   };
   return { traces, layout };
 }
