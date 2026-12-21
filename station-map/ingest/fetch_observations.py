@@ -8,7 +8,7 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +21,16 @@ USER_AGENT = "weathermanbarnes_web station-map (https://www.weathermanbarnes.com
 TIMEOUT_SECONDS = 20
 RETRIES = 2
 OBS_FIELDS = ["air_temp", "apparent_t", "rel_hum", "dewpt", "wind_dir", "wind_spd_kmh"]
-HISTORY_FIELDS = ["air_temp", "dewpt", "mslp", "wind_dir", "wind_spd_kmh", "gust_kmh", "rain_trace"]
+HISTORY_FIELDS = {
+    "air_temp": "air_temp",
+    "dewpt": "dewpt",
+    "mslp": "press_msl",
+    "wind_dir": "wind_dir",
+    "wind_spd_kmh": "wind_spd_kmh",
+    "gust_kmh": "gust_kmh",
+    "rain_trace": "rain_trace",
+}
+HISTORY_DAYS = 7
 
 
 def fetch_json(url):
@@ -54,9 +63,31 @@ def history_from_rows(rows):
         key=lambda row: row["local_date_time_full"],
     )
     history = {"time": [r["local_date_time_full"] for r in rows]}
-    for field in HISTORY_FIELDS:
-        history[field] = [r.get(field) for r in rows]
+    for field, source in HISTORY_FIELDS.items():
+        history[field] = [r.get(source) for r in rows]
     return history
+
+
+def merge_history(existing, new):
+    """Combine stored and new rows by timestamp, keeping only the last HISTORY_DAYS days."""
+    by_time = {}
+    for source in (existing, new):
+        if not source or not source.get("time"):
+            continue
+        for i, t in enumerate(source["time"]):
+            by_time[t] = {
+                field: (source.get(field) or [None] * len(source["time"]))[i]
+                for field in HISTORY_FIELDS
+            }
+    if not by_time:
+        return None
+    latest = datetime.strptime(max(by_time), "%Y%m%d%H%M%S")
+    cutoff = (latest - timedelta(days=HISTORY_DAYS)).strftime("%Y%m%d%H%M%S")
+    times = sorted(t for t in by_time if t >= cutoff)
+    merged = {"time": times}
+    for field in HISTORY_FIELDS:
+        merged[field] = [by_time[t][field] for t in times]
+    return merged
 
 
 def station_id(station):
@@ -117,9 +148,11 @@ def main():
 
     HISTORY_DIR.mkdir(parents=True, exist_ok=True)
     for record, history in results:
-        if history and history["time"]:
-            path = HISTORY_DIR / f'{record["id"]}.json'
-            path.write_text(json.dumps(history, separators=(",", ":")) + "\n", encoding="utf-8")
+        path = HISTORY_DIR / f'{record["id"]}.json'
+        existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        merged = merge_history(existing, history)
+        if merged:
+            path.write_text(json.dumps(merged, separators=(",", ":")) + "\n", encoding="utf-8")
 
     print(f"Wrote {len(succeeded)}/{len(records)} stations to {OUTPUT_FILE}")
     for r in records:

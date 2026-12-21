@@ -37,10 +37,10 @@ class FetchStationTests(unittest.TestCase):
         payload = {"observations": {"data": [
             {"local_date_time_full": "20260101150000", "air_temp": 31.2, "apparent_t": 33.0,
              "lat": -33.94, "lon": 151.17, "rel_hum": 40, "wind_spd_kmh": 22,
-             "dewpt": 12.0, "mslp": 1015.2, "wind_dir": "SE", "gust_kmh": 30, "rain_trace": "0.2"},
+             "dewpt": 12.0, "press_msl": 1015.2, "wind_dir": "SE", "gust_kmh": 30, "rain_trace": "0.2"},
             {"local_date_time_full": "20260101143000", "air_temp": 30.0, "apparent_t": 32.0,
              "lat": -33.94, "lon": 151.17, "rel_hum": 42, "wind_spd_kmh": 20,
-             "dewpt": 11.5, "mslp": 1015.0, "wind_dir": "S", "gust_kmh": 28, "rain_trace": "0.0"},
+             "dewpt": 11.5, "press_msl": 1015.0, "wind_dir": "S", "gust_kmh": 28, "rain_trace": "0.0"},
         ]}}
         with mock.patch.object(fo, "fetch_json", return_value=payload):
             record, history = fo.fetch_station(self.station)
@@ -50,8 +50,27 @@ class FetchStationTests(unittest.TestCase):
         self.assertIsNone(record["error"])
         self.assertEqual(history["time"], ["20260101143000", "20260101150000"])
         self.assertEqual(history["air_temp"], [30.0, 31.2])
+        self.assertEqual(history["mslp"], [1015.0, 1015.2])
         self.assertEqual(history["wind_dir"], ["S", "SE"])
         self.assertEqual(history["rain_trace"], ["0.0", "0.2"])
+
+
+class MergeHistoryTests(unittest.TestCase):
+    def history(self, times, temp):
+        cols = {f: [None] * len(times) for f in fo.HISTORY_FIELDS}
+        cols["time"] = times
+        cols["air_temp"] = [temp] * len(times)
+        return cols
+
+    def test_keeps_seven_days_and_prefers_new_values(self):
+        old = self.history(["20251201000000", "20260101000000"], 10.0)
+        new = self.history(["20260101000000", "20260101000030"], 20.0)
+        merged = fo.merge_history(old, new)
+        self.assertEqual(merged["time"], ["20260101000000", "20260101000030"])
+        self.assertEqual(merged["air_temp"], [20.0, 20.0])
+
+    def test_none_when_no_rows(self):
+        self.assertIsNone(fo.merge_history(None, self.history([], None)))
 
 
 if __name__ == "__main__":
