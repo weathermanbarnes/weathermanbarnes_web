@@ -83,7 +83,7 @@ const COMPASS_DEG = {
 const KMH_PER_KT = 1.852;
 const CHART_COLORS = {
   temp: '#e00000', dewpt: '#9e9e9e', mslp: '#008000', wind: '#0000ff',
-  gust: '#9e9e9e', rain: '#1f77b4', rainTotal: '#e00000',
+  gust: '#9e9e9e', rain: '#1f77b4', rainOutline: '#0b3d63', rainTotal: '#e00000',
 };
 
 function toIsoTime(t) {
@@ -182,12 +182,28 @@ function rainWindowTotals(times, trace) {
   }));
 }
 
+function windLineSeries(x, degrees, labels) {
+  const out = { x: [], y: [], text: [] };
+  let prev = null;
+  degrees.forEach((d, i) => {
+    // Break the line where direction wraps past north, so it doesn't draw across the chart.
+    if (d === null || (prev !== null && Math.abs(d - prev) > 180)) {
+      out.x.push(x[i]); out.y.push(null); out.text.push(null);
+    }
+    prev = d;
+    if (d === null) return;
+    out.x.push(x[i]); out.y.push(d); out.text.push(labels[i]);
+  });
+  return out;
+}
+
 function buildChart(station, history) {
   const x = history.time.map(toIsoTime);
   const temp = history.air_temp.map(toNumber);
   const dewpt = history.dewpt.map(toNumber);
   const mslp = history.mslp.map(toNumber);
   const windDeg = history.wind_dir.map((d) => (d in COMPASS_DEG ? COMPASS_DEG[d] : null));
+  const windLine = windLineSeries(x, windDeg, history.wind_dir);
   const gustKt = kmhToKt(history.gust_kmh.map(toNumber));
   const windKt = kmhToKt(history.wind_spd_kmh.map(toNumber));
   const hourlyRainMm = hourlyRain(history.time, history.rain_trace.map(toNumber));
@@ -198,12 +214,13 @@ function buildChart(station, history) {
     { x, y: temp, name: 'Temperature', yaxis: 'y', line: { color: CHART_COLORS.temp, width: 2 } },
     { x, y: dewpt, name: 'Dewpoint', yaxis: 'y', line: { color: CHART_COLORS.dewpt, width: 1.5 } },
     { x, y: mslp, name: 'MSLP', yaxis: 'y2', line: { color: CHART_COLORS.mslp, width: 2 } },
-    { x, y: windDeg, name: 'Wind direction', yaxis: 'y3', mode: 'markers',
-      marker: { color: CHART_COLORS.wind, size: 3 }, hovertext: history.wind_dir, hoverinfo: 'x+text' },
+    { ...windLine, name: 'Wind direction', yaxis: 'y3', mode: 'lines',
+      line: { color: CHART_COLORS.wind, width: 1.5 }, hoverinfo: 'x+text' },
     { x, y: gustKt, name: 'Gusts (kt)', yaxis: 'y4', mode: 'lines', line: { color: CHART_COLORS.gust, width: 1.5 } },
     { x, y: windKt, name: 'Wind speed (kt)', yaxis: 'y5', mode: 'lines', line: { color: CHART_COLORS.wind, width: 1.5 } },
     { x: hourlyRainMm.map((d) => d.x), y: hourlyRainMm.map((d) => d.total), name: 'Rain (mm/hr)',
-      type: 'bar', yaxis: 'y6', marker: { color: CHART_COLORS.rain } },
+      type: 'bar', yaxis: 'y6', width: 3600e3,
+      marker: { color: CHART_COLORS.rain, line: { color: CHART_COLORS.rainOutline, width: 1 } } },
   ];
 
   const midnights = dayStarts(history.time).map(toIsoTime);
