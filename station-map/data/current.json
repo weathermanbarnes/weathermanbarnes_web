@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-21T23:14:45Z",
+  "generated_utc": "2026-12-21T23:28:01Z",
   "source": "Australian Bureau of Meteorology",
   "stations": [
     {
@@ -12,7 +12,7 @@
       "error": null,
       "air_temp": 26.6,
       "apparent_t": 26.3,
-      "rel_hum": 56,
+      "rel_hum": 57,
       "dewpt": 17.4,
       "wind_dir": "NNE",
       "wind_spd_kmh": 15
