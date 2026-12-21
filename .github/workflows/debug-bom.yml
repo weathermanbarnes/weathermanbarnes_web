@@ -8,6 +8,6 @@ jobs:
     steps:
       - name: Probe BoM station list
         run: |
-          curl -s -A "Mozilla/5.0" -o stations.txt -w "%{http_code}\n" http://www.bom.gov.au/climate/data/lists_by_element/stations_40.txt
+          curl -sL -A "Mozilla/5.0" -o stations.txt -w "%{http_code}\n" http://www.bom.gov.au/climate/data/lists_by_element/stations_40.txt
           head -3 stations.txt | cut -c1-300
           grep -iE "airport|adelaide|perth|albury|armidale|ballina|broken hill|coffs|cooma|wagga|bendigo|mildura|launceston|hobart|canberra" stations.txt | cut -c1-200 | head -120
