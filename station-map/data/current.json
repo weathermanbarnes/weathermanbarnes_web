@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-21T23:29:31Z",
+  "generated_utc": "2026-12-21T23:34:02Z",
   "source": "Australian Bureau of Meteorology",
   "stations": [
     {
@@ -23,13 +23,13 @@
       "state": "ACT",
       "lat": -35.3,
       "lon": 149.2,
-      "observed_local": "20261222100500",
+      "observed_local": "20261222103000",
       "error": null,
-      "air_temp": 27.7,
-      "apparent_t": 25.0,
-      "rel_hum": 28,
-      "dewpt": 7.5,
-      "wind_dir": "NNW",
+      "air_temp": 28.9,
+      "apparent_t": 26.4,
+      "rel_hum": 27,
+      "dewpt": 8.0,
+      "wind_dir": "W",
       "wind_spd_kmh": 11
     },
     {
@@ -38,13 +38,13 @@
       "state": "VIC",
       "lat": -37.7,
       "lon": 144.8,
-      "observed_local": "20261222100000",
+      "observed_local": "20261222103000",
       "error": null,
-      "air_temp": 33.0,
-      "apparent_t": 27.6,
-      "rel_hum": 28,
-      "dewpt": 12.1,
-      "wind_dir": "N",
+      "air_temp": 33.1,
+      "apparent_t": 27.5,
+      "rel_hum": 27,
+      "dewpt": 11.6,
+      "wind_dir": "NNE",
       "wind_spd_kmh": 32
     },
     {
@@ -53,13 +53,13 @@
       "state": "QLD",
       "lat": -27.5,
       "lon": 153.0,
-      "observed_local": "20261222090000",
+      "observed_local": "20261222093000",
       "error": null,
-      "air_temp": 23.4,
-      "apparent_t": 27.9,
+      "air_temp": 23.9,
+      "apparent_t": 28.6,
       "rel_hum": 93,
-      "dewpt": 22.2,
-      "wind_dir": "SSE",
+      "dewpt": 22.7,
+      "wind_dir": "ESE",
       "wind_spd_kmh": 2
     },
     {
@@ -68,14 +68,14 @@
       "state": "TAS",
       "lat": -42.9,
       "lon": 147.3,
-      "observed_local": "20261222100000",
+      "observed_local": "20261222103000",
       "error": null,
-      "air_temp": 29.6,
-      "apparent_t": 29.1,
-      "rel_hum": 35,
-      "dewpt": 12.5,
-      "wind_dir": "E",
-      "wind_spd_kmh": 7
+      "air_temp": 31.3,
+      "apparent_t": 30.8,
+      "rel_hum": 31,
+      "dewpt": 12.2,
+      "wind_dir": "N",
+      "wind_spd_kmh": 6
     },
     {
       "id": "IDD60901.94120",
@@ -83,14 +83,14 @@
       "state": "NT",
       "lat": -12.4,
       "lon": 130.9,
-      "observed_local": "20261222083000",
+      "observed_local": "20261222090000",
       "error": null,
-      "air_temp": 27.5,
-      "apparent_t": 33.4,
-      "rel_hum": 96,
-      "dewpt": 26.8,
-      "wind_dir": "N",
-      "wind_spd_kmh": 9
+      "air_temp": 28.3,
+      "apparent_t": 33.3,
+      "rel_hum": 93,
+      "dewpt": 27.1,
+      "wind_dir": "NNW",
+      "wind_spd_kmh": 15
     }
   ]
 }
