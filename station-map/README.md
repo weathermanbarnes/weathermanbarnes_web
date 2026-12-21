@@ -7,7 +7,7 @@ A Leaflet map of current air temperatures from Australian Bureau of Meteorology 
 1. `ingest/fetch_observations.py` fetches each station's current observation feed
    (`https://reg.bom.gov.au/fwo/<product>/<product>.<wmo>.json`) and writes `data/current.json`.
    The fetch runs server-side, so the browser never calls BoM directly.
-2. `index.html`, `app.js` and `style.css` load `data/current.json` and draw one temperature marker per station.
+2. `index.html`, `app.js` and `style.css` load `data/current.json` and draw one temperature marker per station. Clicking a marker opens a chart of the station's recent history from `data/history/<id>.json`: temperature, dewpoint, MSLP, wind direction, gusts, wind speed and rain.
 3. `.github/workflows/station-map-update.yml` runs the tests and the fetch every 30 minutes, and commits `data/current.json` when it changes.
 
 ## Adding or removing stations

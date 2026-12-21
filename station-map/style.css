@@ -62,3 +62,43 @@ header p {
   vertical-align: middle;
   border-radius: 2px;
 }
+
+#chart-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#chart-panel[hidden] {
+  display: none;
+}
+
+.chart-card {
+  position: relative;
+  width: min(1000px, 96vw);
+  max-height: 96vh;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: #fff;
+  border-radius: 6px;
+}
+
+#chart-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.5rem;
+  z-index: 1;
+  border: none;
+  background: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#chart {
+  width: 100%;
+}

@@ -18,12 +18,6 @@ function tempColor(t) {
   return TEMP_SCALE.find((step) => t < step.max).color;
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[c]);
-}
-
 function formatValue(value, unit) {
   return value === null || value === undefined ? '–' : `${value}${unit}`;
 }
@@ -33,15 +27,14 @@ function formatObservedTime(local) {
   return `${local.slice(0, 4)}-${local.slice(4, 6)}-${local.slice(6, 8)} ${local.slice(8, 10)}:${local.slice(10, 12)} local time`;
 }
 
-function popupHtml(station) {
-  return `
-    <strong>${escapeHtml(station.name)}</strong> (${escapeHtml(station.state)})<br>
-    Temperature: ${formatValue(station.air_temp, '°C')}<br>
-    Feels like: ${formatValue(station.apparent_t, '°C')}<br>
-    Humidity: ${formatValue(station.rel_hum, '%')}<br>
-    Wind: ${formatValue(station.wind_dir, '')} ${formatValue(station.wind_spd_kmh, ' km/h')}<br>
-    Observed: ${escapeHtml(formatObservedTime(station.observed_local))}
-  `;
+function summaryText(station) {
+  return [
+    `Temp ${formatValue(station.air_temp, '°C')}`,
+    `Feels like ${formatValue(station.apparent_t, '°C')}`,
+    `Humidity ${formatValue(station.rel_hum, '%')}`,
+    `Wind ${formatValue(station.wind_dir, '')} ${formatValue(station.wind_spd_kmh, ' km/h')}`,
+    `Observed ${formatObservedTime(station.observed_local)}`,
+  ].join(' · ');
 }
 
 function markerFor(station) {
@@ -51,7 +44,8 @@ function markerFor(station) {
     iconSize: [48, 22],
     iconAnchor: [24, 11],
   });
-  return L.marker([station.lat, station.lon], { icon }).bindPopup(popupHtml(station));
+  return L.marker([station.lat, station.lon], { icon, title: station.name })
+    .on('click', () => openChart(station));
 }
 
 function addLegend() {
@@ -81,6 +75,170 @@ function render(data) {
 }
 
 addLegend();
+
+const COMPASS_DEG = {
+  N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
+  S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
+};
+const KMH_PER_KT = 1.852;
+const CHART_COLORS = {
+  temp: '#e00000', dewpt: '#9e9e9e', mslp: '#008000', wind: '#0000ff',
+  gust: '#9e9e9e', rain: '#1f77b4', rainTotal: '#e00000',
+};
+
+function toIsoTime(t) {
+  return `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)} ${t.slice(8, 10)}:${t.slice(10, 12)}`;
+}
+
+function toNumber(value) {
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function kmhToKt(values) {
+  return values.map((v) => (v === null ? null : v / KMH_PER_KT));
+}
+
+function dayStarts(times) {
+  const seen = new Set();
+  const starts = [];
+  times.forEach((t) => {
+    const day = t.slice(0, 8);
+    if (!seen.has(day)) {
+      seen.add(day);
+      starts.push(t);
+    }
+  });
+  return starts;
+}
+
+function groupByDay(times) {
+  const days = {};
+  times.forEach((t, i) => {
+    (days[t.slice(0, 8)] ||= []).push(i);
+  });
+  return Object.values(days);
+}
+
+function dailyExtremeAnnotations(times, values, yref) {
+  const annotations = [];
+  groupByDay(times).forEach((indices) => {
+    const valid = indices.filter((i) => values[i] !== null);
+    if (!valid.length) return;
+    const hi = valid.reduce((a, b) => (values[b] > values[a] ? b : a));
+    const lo = valid.reduce((a, b) => (values[b] < values[a] ? b : a));
+    [[hi, -12], [lo, 14]].forEach(([i, shift]) => {
+      annotations.push({
+        x: toIsoTime(times[i]), y: values[i], xref: 'x', yref,
+        text: values[i].toFixed(1), showarrow: false, yshift: shift,
+        font: { size: 11, color: '#000' },
+      });
+    });
+  });
+  return annotations;
+}
+
+function buildChart(station, history) {
+  const x = history.time.map(toIsoTime);
+  const temp = history.air_temp.map(toNumber);
+  const dewpt = history.dewpt.map(toNumber);
+  const mslp = history.mslp.map(toNumber);
+  const windDeg = history.wind_dir.map((d) => (d in COMPASS_DEG ? COMPASS_DEG[d] : null));
+  const gustKt = kmhToKt(history.gust_kmh.map(toNumber));
+  const windKt = kmhToKt(history.wind_spd_kmh.map(toNumber));
+  const rain = history.rain_trace.map(toNumber);
+
+  const rainDaily = groupByDay(history.time).map((idx) => ({
+    x: toIsoTime(history.time[idx[Math.floor(idx.length / 2)]]),
+    total: idx.reduce((sum, i) => sum + (rain[i] || 0), 0),
+  }));
+  const maxRain = Math.max(0, ...rain.filter((v) => v !== null));
+
+  const traces = [
+    { x, y: temp, name: 'Temperature', yaxis: 'y', line: { color: CHART_COLORS.temp, width: 2 } },
+    { x, y: dewpt, name: 'Dewpoint', yaxis: 'y', line: { color: CHART_COLORS.dewpt, width: 1.5 } },
+    { x, y: mslp, name: 'MSLP', yaxis: 'y2', line: { color: CHART_COLORS.mslp, width: 2 } },
+    { x, y: windDeg, name: 'Wind direction', yaxis: 'y3', mode: 'markers',
+      marker: { color: CHART_COLORS.wind, size: 3 }, hovertext: history.wind_dir, hoverinfo: 'x+text' },
+    { x, y: gustKt, name: 'Gusts (kt)', yaxis: 'y4', line: { color: CHART_COLORS.gust, width: 1.5 } },
+    { x, y: windKt, name: 'Wind speed (kt)', yaxis: 'y5', line: { color: CHART_COLORS.wind, width: 1.5 } },
+    { x, y: rain, name: 'Rain (mm)', type: 'bar', yaxis: 'y6', marker: { color: CHART_COLORS.rain } },
+  ];
+
+  const midnights = dayStarts(history.time).map(toIsoTime);
+  const tickText = midnights.map((t) => {
+    const d = new Date(t.replace(' ', 'T') + ':00');
+    return d.toLocaleDateString('en-AU', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  });
+
+  const annotations = [
+    ...dailyExtremeAnnotations(history.time, temp, 'y'),
+    ...rainDaily.map((d) => ({
+      x: d.x, y: Math.max(1.5, maxRain * 1.2) * 0.9, xref: 'x', yref: 'y6', showarrow: false,
+      text: d.total.toFixed(1), font: { size: 11, color: CHART_COLORS.rainTotal },
+    })),
+  ];
+
+  const dayLines = midnights.map((t) => ({
+    type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: 0, y1: 1,
+    line: { color: '#bbb', width: 1 },
+  }));
+
+  const axis = (domain, extra = {}) => ({
+    domain, showgrid: true, gridcolor: '#e5e5e5', zeroline: false, ...extra,
+  });
+  const layout = {
+    title: {
+      text: `${station.name}, ${station.state}<br><span style="font-size:13px">${summaryText(station)}</span>`,
+      x: 0.5,
+    },
+    height: 900,
+    margin: { l: 70, r: 70, t: 110, b: 80 },
+    showlegend: false,
+    shapes: dayLines,
+    annotations,
+    xaxis: { anchor: 'y6', gridcolor: '#ccc', tickmode: 'array', tickvals: midnights, ticktext: tickText },
+    yaxis: axis([0.74, 0.97], { title: { text: 'Temp [°C]' } }),
+    yaxis2: axis([0.5, 0.7], { title: { text: 'MSLP [hPa]' } }),
+    yaxis3: { overlaying: 'y2', side: 'right', range: [0, 360], tickvals: [0, 90, 180, 270, 360],
+      ticktext: ['N', 'E', 'S', 'W', 'N'], showgrid: false },
+    yaxis4: axis([0.26, 0.46], { title: { text: 'Gusts [kt]' } }),
+    yaxis5: { overlaying: 'y4', side: 'right', showgrid: false, title: { text: 'Wind speed [kt]' } },
+    yaxis6: axis([0, 0.22], { title: { text: 'Precipitation [mm]' },
+      range: [0, Math.max(1.5, maxRain * 1.2)] }),
+  };
+  return { traces, layout };
+}
+
+async function openChart(station) {
+  const panel = document.getElementById('chart-panel');
+  const chart = document.getElementById('chart');
+  panel.hidden = false;
+  chart.textContent = 'Loading history…';
+  try {
+    const response = await fetch(`data/history/${station.id}.json`, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { traces, layout } = buildChart(station, await response.json());
+    chart.textContent = '';
+    Plotly.newPlot(chart, traces, layout, { responsive: true, displaylogo: false });
+  } catch (error) {
+    chart.textContent = `Could not load history for ${station.name} (${error.message}).`;
+  }
+}
+
+function closeChart() {
+  const panel = document.getElementById('chart-panel');
+  panel.hidden = true;
+  Plotly.purge(document.getElementById('chart'));
+}
+
+document.getElementById('chart-close').addEventListener('click', closeChart);
+document.getElementById('chart-panel').addEventListener('click', (event) => {
+  if (event.target.id === 'chart-panel') closeChart();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !document.getElementById('chart-panel').hidden) closeChart();
+});
 
 fetch('data/current.json', { cache: 'no-cache' })
   .then((response) => {

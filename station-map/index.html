@@ -14,6 +14,14 @@
     <p id="status">Loading observations…</p>
   </header>
   <div id="map" role="region" aria-label="Map of current temperatures"></div>
+  <div id="chart-panel" hidden>
+    <div class="chart-card" role="dialog" aria-modal="true" aria-labelledby="chart-title">
+      <button id="chart-close" type="button" aria-label="Close">×</button>
+      <div id="chart"></div>
+    </div>
+  </div>
+  <script src="https://unpkg.com/plotly.js-dist-min@2.35.2/plotly.min.js"
+          integrity="sha256-bSEmbOG9fZ5atOEVmJxwwg3gOC/Zc6jyarWGGeuk1gM=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="app.js"></script>

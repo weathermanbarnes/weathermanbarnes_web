@@ -14,12 +14,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATIONS_FILE = ROOT / "stations.json"
 OUTPUT_FILE = ROOT / "data" / "current.json"
+HISTORY_DIR = ROOT / "data" / "history"
 
 URL_TEMPLATE = "https://reg.bom.gov.au/fwo/{product}/{product}.{wmo}.json"
 USER_AGENT = "weathermanbarnes_web station-map (https://www.weathermanbarnes.com)"
 TIMEOUT_SECONDS = 20
 RETRIES = 2
 OBS_FIELDS = ["air_temp", "apparent_t", "rel_hum", "dewpt", "wind_dir", "wind_spd_kmh"]
+HISTORY_FIELDS = ["air_temp", "dewpt", "mslp", "wind_dir", "wind_spd_kmh", "gust_kmh", "rain_trace"]
 
 
 def fetch_json(url):
@@ -45,9 +47,26 @@ def latest_observation(payload):
     return None
 
 
-def build_station_record(station):
+def history_from_rows(rows):
+    """Return columnar history (oldest first) for the chart; missing values are None."""
+    rows = sorted(
+        (r for r in rows if r.get("local_date_time_full")),
+        key=lambda row: row["local_date_time_full"],
+    )
+    history = {"time": [r["local_date_time_full"] for r in rows]}
+    for field in HISTORY_FIELDS:
+        history[field] = [r.get(field) for r in rows]
+    return history
+
+
+def station_id(station):
+    return f'{station["product"]}.{station["wmo"]}'
+
+
+def fetch_station(station):
+    """Return (current record, history) for one station. Failures are recorded, not raised."""
     record = {
-        "id": f'{station["product"]}.{station["wmo"]}',
+        "id": station_id(station),
         "name": station["name"],
         "state": station["state"],
         "lat": None,
@@ -59,8 +78,12 @@ def build_station_record(station):
         record[field] = None
 
     url = URL_TEMPLATE.format(product=station["product"], wmo=station["wmo"])
+    history = None
     try:
-        obs = latest_observation(fetch_json(url))
+        payload = fetch_json(url)
+        rows = payload.get("observations", {}).get("data", [])
+        history = history_from_rows(rows)
+        obs = latest_observation(payload)
         if obs is None:
             raise ValueError("no air temperature in feed")
         record["lat"] = obs.get("lat")
@@ -70,13 +93,14 @@ def build_station_record(station):
             record[field] = obs.get(field)
     except Exception as exc:
         record["error"] = str(exc)
-    return record
+    return record, history
 
 
 def main():
     stations = json.loads(STATIONS_FILE.read_text(encoding="utf-8"))
     with ThreadPoolExecutor(max_workers=8) as pool:
-        records = list(pool.map(build_station_record, stations))
+        results = list(pool.map(fetch_station, stations))
+    records = [record for record, _ in results]
 
     succeeded = [r for r in records if r["air_temp"] is not None]
     if not succeeded:
@@ -90,6 +114,13 @@ def main():
     }
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    for record, history in results:
+        if history and history["time"]:
+            path = HISTORY_DIR / f'{record["id"]}.json'
+            path.write_text(json.dumps(history, separators=(",", ":")) + "\n", encoding="utf-8")
+
     print(f"Wrote {len(succeeded)}/{len(records)} stations to {OUTPUT_FILE}")
     for r in records:
         if r["error"]:
