@@ -195,12 +195,12 @@ function setWindUnit(unit) {
 
 const SATELLITE_FRAME_URL = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/frame.json';
 const SATELLITE_PRODUCTS = {
+  tc: { path: 'REP/ETC', attribution: 'Himawari true colour: JMA' },
   ir: { path: 'B13/TBB', attribution: 'Himawari infrared (B13): JMA' },
   wv: { path: 'B08/TBB', attribution: 'Himawari water vapour (B08): JMA' },
-  tc: { path: 'REP/ETC', attribution: 'Himawari true colour: JMA' },
   enh: { path: 'SND/ETC', attribution: 'Himawari enhanced composite (SND): JMA' },
 };
-let satelliteProduct = 'ir';
+let satelliteProduct = 'tc';
 let satelliteLayer = null;
 let satelliteLayerProduct = null;
 
@@ -215,7 +215,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // validtime is yyyymmddhhmmss in UTC.
 function formatSatelliteTime(validtime) {
   const t = validtime;
-  return `${+t.slice(6, 8)} ${MONTHS[+t.slice(4, 6) - 1]} ${t.slice(0, 4)}, ${t.slice(8, 10)}:${t.slice(10, 12)} UTC`;
+  const utc = `${+t.slice(6, 8)} ${MONTHS[+t.slice(4, 6) - 1]} ${t.slice(0, 4)}, ${t.slice(8, 10)}:${t.slice(10, 12)} UTC`;
+  const instant = new Date(Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12)));
+  const melbourne = instant.toLocaleString('en-AU', {
+    timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short',
+  });
+  return `${utc} · ${melbourne}`;
 }
 
 function showSatelliteTime(validtime) {
@@ -325,9 +331,9 @@ function addModeToggle() {
         <button type="button" data-background="satellite">Satellite</button>
       </div>
       <div id="satellite-products" class="mode-toggle leaflet-bar" hidden>
+        <button type="button" data-product="tc">True colour</button>
         <button type="button" data-product="ir">Infrared</button>
         <button type="button" data-product="wv">Water vapour</button>
-        <button type="button" data-product="tc">True colour</button>
         <button type="button" data-product="enh">Enhanced</button>
       </div>
       <div id="overlay-toggle" class="mode-toggle leaflet-bar">
