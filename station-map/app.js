@@ -178,16 +178,12 @@ function hourlyRain(times, trace) {
   }));
 }
 
+// The 09:00 reading is the 9am-to-9am total ending that morning, labelled with that day (as BoM does).
 function rainWindowTotals(times, trace) {
-  const totals = {};
-  times.forEach((t, i) => {
-    if (trace[i] === null) return;
-    const window = rainWindowKey(t);
-    totals[window] = Math.max(totals[window] ?? 0, trace[i]);
+  return times.flatMap((t, i) => {
+    if (t.slice(8, 12) !== '0900' || trace[i] === null) return [];
+    return [{ x: `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)} 09:00`, total: trace[i] }];
   });
-  return Object.keys(totals).sort().map((window) => ({
-    x: `${window} 09:00`, total: totals[window],
-  }));
 }
 
 function windLineSeries(x, degrees, labels) {
