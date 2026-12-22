@@ -93,7 +93,8 @@ def scan_angles(lat_deg, lon_deg):
     norm = np.sqrt(sx ** 2 + sy ** 2 + sz ** 2)
     x = np.arcsin(-sy / norm)
     y = np.arctan(sz / sx)
-    return x, y
+    visible = SAT_DISTANCE * (SAT_DISTANCE - sx) > rc ** 2
+    return x, y, visible
 
 
 def pixel_for_angles(x, y):
@@ -111,9 +112,9 @@ def build_background(full_disk):
     lats = lat_from_merc_y(np.linspace(north_y, south_y, rows))[:, None]
     lons = np.linspace(BOUNDS["west"], BOUNDS["east"], width)[None, :]
 
-    x, y = scan_angles(lats, lons)
+    x, y, visible = scan_angles(lats, lons)
     col, row = pixel_for_angles(x, y)
-    on_disk = (np.hypot(x, y) < DISK_HALF_ANGLE) & np.isfinite(col) & np.isfinite(row)
+    on_disk = visible & (np.hypot(x, y) < DISK_HALF_ANGLE) & np.isfinite(col) & np.isfinite(row)
     col = np.clip(np.round(col).astype(int), 0, FULL_DISK_PX - 1)
     row = np.clip(np.round(row).astype(int), 0, FULL_DISK_PX - 1)
     image = full_disk[row, col]
