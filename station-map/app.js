@@ -239,7 +239,7 @@ function buildChart(station, history) {
   const annotations = [
     ...dailyExtremeAnnotations(history.time, temp, 'y'),
     ...windowTotals.map((d) => ({
-      x: d.x, y: Math.max(1.5, maxRain * 1.2) * 0.9, xref: 'x', yref: 'y6', showarrow: false,
+      x: d.x, y: d.total, xref: 'x', yref: 'y7', showarrow: false, yshift: 12,
       text: d.total.toFixed(1), font: { size: 11, color: CHART_COLORS.rainTotal },
     })),
   ];
