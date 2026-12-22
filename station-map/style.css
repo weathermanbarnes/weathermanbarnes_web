@@ -155,3 +155,14 @@ header p {
   max-width: 180px;
   font-style: italic;
 }
+
+.toggle-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+#wind-units[hidden] {
+  display: none;
+}

@@ -17,12 +17,32 @@ const RAIN_SCALE = [
 ];
 
 const WIND_SCALE = [
-  { max: 20, color: '#d9ecf7', text: '#111', label: 'under 20 km/h' },
-  { max: 40, color: '#9ecae1', text: '#111', label: '20–40 km/h' },
-  { max: 60, color: '#4292c6', text: '#fff', label: '40–60 km/h' },
-  { max: 80, color: '#2171b5', text: '#fff', label: '60–80 km/h' },
-  { max: Infinity, color: '#08306b', text: '#fff', label: '80 km/h and above' },
+  { max: 20, color: '#d9ecf7', text: '#111' },
+  { max: 40, color: '#9ecae1', text: '#111' },
+  { max: 60, color: '#4292c6', text: '#fff' },
+  { max: 80, color: '#2171b5', text: '#fff' },
+  { max: Infinity, color: '#08306b', text: '#fff' },
 ];
+
+const WIND_UNITS = {
+  kt: { label: 'knots', unit: 'kt', fromKmh: (v) => v / 1.852 },
+  kmh: { label: 'km/h', unit: 'km/h', fromKmh: (v) => v },
+  ms: { label: 'm/s', unit: 'm/s', fromKmh: (v) => v / 3.6 },
+};
+let windUnit = 'kt';
+
+function windLegendSteps() {
+  const { fromKmh, unit } = WIND_UNITS[windUnit];
+  return WIND_SCALE.map((step, i) => {
+    const lower = i === 0 ? null : WIND_SCALE[i - 1].max;
+    const upper = step.max;
+    let label;
+    if (lower === null) label = `under ${Math.round(fromKmh(upper))} ${unit}`;
+    else if (upper === Infinity) label = `${Math.round(fromKmh(lower))} ${unit} and above`;
+    else label = `${Math.round(fromKmh(lower))}–${Math.round(fromKmh(upper))} ${unit}`;
+    return { ...step, label };
+  });
+}
 
 const MODES = {
   temp: {
@@ -34,7 +54,7 @@ const MODES = {
     value: (s) => s.rain_since_9am, format: (v) => `${v.toFixed(1)} mm`,
   },
   wind: {
-    label: 'Wind', title: 'Wind speed (km/h)', scale: WIND_SCALE,
+    label: 'Wind', title: 'Wind speed', scale: WIND_SCALE,
     note: 'Arrow points in the direction the wind is blowing towards',
     value: (s) => s.wind_spd_kmh, format: (v) => `${Math.round(v)}`,
   },
@@ -76,7 +96,7 @@ function windIcon(station) {
   const step = speed === null ? null : WIND_SCALE.find((s) => speed < s.max);
   const background = step ? step.color : '#bbb';
   const color = step ? step.text : '#111';
-  const text = speed === null ? '–' : Math.round(speed);
+  const text = speed === null ? '–' : Math.round(WIND_UNITS[windUnit].fromKmh(speed));
   const arrow = degrees === undefined ? '' : `
     <svg viewBox="0 0 60 60" width="60" height="60">
       <g transform="rotate(${degrees} 30 30)">
@@ -117,8 +137,11 @@ function markerFor(station) {
 }
 
 function renderLegend() {
-  const { title, scale, note } = MODES[currentMode];
-  legendDiv.innerHTML = `<strong>${title}</strong>` + scale.map(
+  const isWind = currentMode === 'wind';
+  const { title, note } = MODES[currentMode];
+  const scale = isWind ? windLegendSteps() : MODES[currentMode].scale;
+  const heading = isWind ? `Wind speed (${WIND_UNITS[windUnit].unit})` : title;
+  legendDiv.innerHTML = `<strong>${heading}</strong>` + scale.map(
     (step) => `<div><i style="background:${step.color}"></i>${step.label}</div>`
   ).join('') + (note ? `<div class="legend-note">${note}</div>` : '');
 }
@@ -132,29 +155,51 @@ function addLegend() {
   legend.addTo(map);
 }
 
+function refreshMarkers() {
+  stationMarkers.forEach(({ marker, station }) => marker.setIcon(iconFor(station, currentMode)));
+  renderLegend();
+}
+
 function setMode(mode) {
   currentMode = mode;
-  stationMarkers.forEach(({ marker, station }) => marker.setIcon(iconFor(station, mode)));
-  renderLegend();
+  refreshMarkers();
   document.querySelectorAll('#mode-toggle button').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
+  document.getElementById('wind-units').hidden = mode !== 'wind';
+}
+
+function setWindUnit(unit) {
+  windUnit = unit;
+  refreshMarkers();
+  document.querySelectorAll('#wind-units button').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.unit === unit));
   });
 }
 
 function addModeToggle() {
   const control = L.control({ position: 'topright' });
   control.onAdd = () => {
-    const div = L.DomUtil.create('div', 'mode-toggle leaflet-bar');
-    div.id = 'mode-toggle';
-    div.innerHTML = Object.entries(MODES).map(
-      ([mode, { label }]) => `<button type="button" data-mode="${mode}">${label}</button>`
-    ).join('');
-    L.DomEvent.disableClickPropagation(div);
-    div.addEventListener('click', (event) => {
+    const wrapper = L.DomUtil.create('div', 'toggle-wrapper');
+    wrapper.innerHTML = `
+      <div id="mode-toggle" class="mode-toggle leaflet-bar">
+        ${Object.entries(MODES).map(
+          ([mode, { label }]) => `<button type="button" data-mode="${mode}">${label}</button>`
+        ).join('')}
+      </div>
+      <div id="wind-units" class="mode-toggle leaflet-bar" hidden>
+        ${Object.entries(WIND_UNITS).map(
+          ([unit, { label }]) => `<button type="button" data-unit="${unit}">${label}</button>`
+        ).join('')}
+      </div>`;
+    L.DomEvent.disableClickPropagation(wrapper);
+    wrapper.addEventListener('click', (event) => {
       const button = event.target.closest('button');
-      if (button) setMode(button.dataset.mode);
+      if (!button) return;
+      if (button.dataset.mode) setMode(button.dataset.mode);
+      if (button.dataset.unit) setWindUnit(button.dataset.unit);
     });
-    return div;
+    return wrapper;
   };
   control.addTo(map);
 }
@@ -174,6 +219,7 @@ function render(data) {
 addModeToggle();
 addLegend();
 setMode('temp');
+setWindUnit(windUnit);
 
 const COMPASS_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
