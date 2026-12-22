@@ -103,6 +103,7 @@ def fetch_station(station):
         "lat": None,
         "lon": None,
         "observed_local": None,
+        "bom_name": None,
         "error": None,
     }
     for field in OBS_FIELDS:
@@ -120,6 +121,7 @@ def fetch_station(station):
         record["lat"] = obs.get("lat")
         record["lon"] = obs.get("lon")
         record["observed_local"] = obs.get("local_date_time_full")
+        record["bom_name"] = obs.get("name")
         for field in OBS_FIELDS:
             record[field] = obs.get(field)
     except Exception as exc:
