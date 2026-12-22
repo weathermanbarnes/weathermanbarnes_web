@@ -30,9 +30,6 @@ EARTH_EQ_RADIUS = 6378137.0
 EARTH_POL_RADIUS = 6356752.3
 SAT_DISTANCE = 35785831.0 + EARTH_EQ_RADIUS
 DISK_HALF_ANGLE = math.asin(EARTH_EQ_RADIUS / SAT_DISTANCE)
-DISK_CENTRE_X = 2140.0
-DISK_CENTRE_Y = 2276.0
-DISK_RADIUS_PX = 2124.0
 
 BOUNDS = {"north": 0.0, "south": -60.0, "west": 90.0, "east": 180.0}
 OUT_WIDTH = 3600
@@ -85,29 +82,27 @@ def lat_from_merc_y(y):
 
 def scan_angles(lat_deg, lon_deg):
     """Geostationary scan angles (x east-west, y north-south, radians) for lat/lon arrays."""
-    e2 = (EARTH_EQ_RADIUS ** 2 - EARTH_POL_RADIUS ** 2) / EARTH_EQ_RADIUS ** 2
     lat = np.radians(lat_deg)
     lon = np.radians(lon_deg - SAT_LON)
     phi_c = np.arctan((EARTH_POL_RADIUS / EARTH_EQ_RADIUS) ** 2 * np.tan(lat))
-    rc = EARTH_POL_RADIUS / np.sqrt(1 - e2 * np.cos(phi_c) ** 2)
+    rc = EARTH_EQ_RADIUS * EARTH_POL_RADIUS / np.sqrt(
+        (EARTH_POL_RADIUS * np.cos(phi_c)) ** 2 + (EARTH_EQ_RADIUS * np.sin(phi_c)) ** 2
+    )
     sx = SAT_DISTANCE - rc * np.cos(phi_c) * np.cos(lon)
     sy = -rc * np.cos(phi_c) * np.sin(lon)
     sz = rc * np.sin(phi_c)
     norm = np.sqrt(sx ** 2 + sy ** 2 + sz ** 2)
-    x = np.arcsin(-sy / norm)
-    y = np.arctan(sz / sx)
+    x = np.arctan2(-sy, sx)
+    y = np.arcsin(sz / norm)
     visible = SAT_DISTANCE * (SAT_DISTANCE - sx) > rc ** 2
     return x, y, visible
 
 
 def pixel_for_angles(x, y):
-    """Map scan angles to full-disk pixel coordinates.
-
-    The disk centre and radius were fitted against the coastline on the 4400 px NICT
-    full-disk image (see calibrate_satellite.py), so they are not exactly the image centre.
-    """
-    col = DISK_CENTRE_X + (x / DISK_HALF_ANGLE) * DISK_RADIUS_PX
-    row = DISK_CENTRE_Y - (y / DISK_HALF_ANGLE) * DISK_RADIUS_PX
+    """Map scan angles to full-disk pixel coordinates (image centre is the sub-satellite point)."""
+    centre = FULL_DISK_PX / 2
+    col = centre + (x / DISK_HALF_ANGLE) * centre
+    row = centre - (y / DISK_HALF_ANGLE) * centre
     return col, row
 
 
