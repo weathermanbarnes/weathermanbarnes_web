@@ -16,6 +16,14 @@ const RAIN_SCALE = [
   { max: Infinity, color: '#4b0082', text: '#fff', label: '20 mm and above' },
 ];
 
+const WIND_SCALE = [
+  { max: 20, color: '#d9ecf7', text: '#111', label: 'under 20 km/h' },
+  { max: 40, color: '#9ecae1', text: '#111', label: '20–40 km/h' },
+  { max: 60, color: '#4292c6', text: '#fff', label: '40–60 km/h' },
+  { max: 80, color: '#2171b5', text: '#fff', label: '60–80 km/h' },
+  { max: Infinity, color: '#08306b', text: '#fff', label: '80 km/h and above' },
+];
+
 const MODES = {
   temp: {
     label: 'Temperature', title: 'Temperature', scale: TEMP_SCALE,
@@ -24,6 +32,11 @@ const MODES = {
   rain: {
     label: 'Rain since 9am', title: 'Rain since 9am', scale: RAIN_SCALE,
     value: (s) => s.rain_since_9am, format: (v) => `${v.toFixed(1)} mm`,
+  },
+  wind: {
+    label: 'Wind', title: 'Wind speed (km/h)', scale: WIND_SCALE,
+    note: 'Arrow points towards the direction the wind is from',
+    value: (s) => s.wind_spd_kmh, format: (v) => `${Math.round(v)}`,
   },
 };
 let currentMode = 'temp';
@@ -57,7 +70,30 @@ function summaryText(station) {
   ].join(' · ');
 }
 
+function windIcon(station) {
+  const speed = station.wind_spd_kmh;
+  const degrees = COMPASS_DEG[station.wind_dir];
+  const step = speed === null ? null : WIND_SCALE.find((s) => speed < s.max);
+  const background = step ? step.color : '#bbb';
+  const color = step ? step.text : '#111';
+  const text = speed === null ? '–' : Math.round(speed);
+  const arrow = degrees === undefined ? '' : `
+    <svg viewBox="0 0 60 60" width="60" height="60">
+      <g transform="rotate(${degrees} 30 30)">
+        <line x1="30" y1="14" x2="30" y2="6" stroke="#1f2937" stroke-width="3"/>
+        <polygon points="30,1 25,9 35,9" fill="#1f2937"/>
+      </g>
+    </svg>`;
+  return L.divIcon({
+    className: 'wind-marker',
+    html: `${arrow}<span class="wind-circle" style="background:${background};color:${color}">${text}</span>`,
+    iconSize: [60, 60],
+    iconAnchor: [30, 30],
+  });
+}
+
 function iconFor(station, mode) {
+  if (mode === 'wind') return windIcon(station);
   const { scale, value, format } = MODES[mode];
   const v = value(station);
   const step = v === null ? null : scale.find((s) => v < s.max);
@@ -81,10 +117,10 @@ function markerFor(station) {
 }
 
 function renderLegend() {
-  const { title, scale } = MODES[currentMode];
+  const { title, scale, note } = MODES[currentMode];
   legendDiv.innerHTML = `<strong>${title}</strong>` + scale.map(
     (step) => `<div><i style="background:${step.color}"></i>${step.label}</div>`
-  ).join('');
+  ).join('') + (note ? `<div class="legend-note">${note}</div>` : '');
 }
 
 function addLegend() {
