@@ -62,6 +62,8 @@ const MODES = {
 let currentMode = 'temp';
 let legendDiv = null;
 const stationMarkers = [];
+let markerLayer = null;
+let outlineLayer = null;
 
 const map = L.map('map').setView([-25.5, 134.5], 4);
 
@@ -207,6 +209,46 @@ function setBackground(background) {
   markPressed('#background-toggle button', 'background', background);
 }
 
+function setOverlayPressed(overlay, on) {
+  document.querySelector(`#overlay-toggle button[data-overlay="${overlay}"]`)
+    .setAttribute('aria-pressed', String(on));
+}
+
+function toggleMarkers(on) {
+  if (markerLayer) {
+    if (on) markerLayer.addTo(map);
+    else map.removeLayer(markerLayer);
+  }
+  setOverlayPressed('markers', on);
+}
+
+async function toggleOutlines(on) {
+  if (on && !outlineLayer) {
+    try {
+      const [coast, states] = await Promise.all(
+        ['coastline', 'states'].map((name) => fetch(`data/geo/${name}.geojson`, { cache: 'no-cache' })
+          .then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.json();
+          }))
+      );
+      outlineLayer = L.layerGroup([
+        L.geoJSON(coast, { style: { color: '#1f2937', weight: 1.2, fill: false } }),
+        L.geoJSON(states, { style: { color: '#4b5563', weight: 1.2, dashArray: '5 4', fill: false } }),
+      ]);
+    } catch (error) {
+      document.getElementById('status').textContent =
+        `Coastlines and state boundaries unavailable (${error.message}).`;
+      return;
+    }
+  }
+  if (outlineLayer) {
+    if (on) outlineLayer.addTo(map);
+    else map.removeLayer(outlineLayer);
+  }
+  setOverlayPressed('outlines', on);
+}
+
 function addModeToggle() {
   const control = L.control({ position: 'topright' });
   control.onAdd = () => {
@@ -225,6 +267,10 @@ function addModeToggle() {
       <div id="background-toggle" class="mode-toggle leaflet-bar">
         <button type="button" data-background="map">Map</button>
         <button type="button" data-background="satellite">Satellite</button>
+      </div>
+      <div id="overlay-toggle" class="mode-toggle leaflet-bar">
+        <button type="button" data-overlay="markers" aria-pressed="true">Markers</button>
+        <button type="button" data-overlay="outlines" aria-pressed="false">Coastlines &amp; states</button>
       </div>`;
     L.DomEvent.disableClickPropagation(wrapper);
     wrapper.addEventListener('click', (event) => {
@@ -233,6 +279,8 @@ function addModeToggle() {
       if (button.dataset.mode) setMode(button.dataset.mode);
       if (button.dataset.unit) setWindUnit(button.dataset.unit);
       if (button.dataset.background) setBackground(button.dataset.background);
+      if (button.dataset.overlay === 'markers') toggleMarkers(button.getAttribute('aria-pressed') !== 'true');
+      if (button.dataset.overlay === 'outlines') toggleOutlines(button.getAttribute('aria-pressed') !== 'true');
     });
     return wrapper;
   };
@@ -241,8 +289,8 @@ function addModeToggle() {
 
 function render(data) {
   const stations = data.stations.filter((s) => s.lat !== null && s.lon !== null);
-  const layer = L.featureGroup(stations.map(markerFor)).addTo(map);
-  if (stations.length) map.fitBounds(layer.getBounds().pad(0.2));
+  markerLayer = L.featureGroup(stations.map(markerFor)).addTo(map);
+  if (stations.length) map.fitBounds(markerLayer.getBounds().pad(0.2));
 
   const updated = new Date(data.generated_utc).toLocaleString();
   const failed = data.stations.length - stations.length;
