@@ -22,7 +22,7 @@ for thr in (30, 60, 100, 150):
             y = cy0 + rad * np.sin(t)
             if not (0 <= x < W0 and 0 <= y < H0):
                 continue
-            if bright[int(round(y)), int(round(x))] > thr:
+            if bright[min(int(round(y)), H0 - 1), min(int(round(x)), W0 - 1)] > thr:
                 pts.append((x, y))
                 break
     p = np.array(pts)
