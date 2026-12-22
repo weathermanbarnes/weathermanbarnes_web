@@ -6,16 +6,10 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe JMA products
+      - name: Find JMA product names
         run: |
-          B="https://www.jma.go.jp/bosai/himawari/data/satimg"
-          curl -sL -A "Mozilla/5.0" $B/targetTimes_fd.json -o t.json
-          BT=$(jq -r '.[-1].basetime' t.json); VT=$(jq -r '.[-1].validtime' t.json)
-          echo "frame $BT"
-          for f in targetTimes_fd.json targetTimes_jp.json targetTimes_fd_wv.json; do echo "feed $f $(curl -sL -A 'Mozilla/5.0' -o /dev/null -w '%{http_code}' $B/$f)"; done
-          for p in B08/TBB B03/ALB B03/TBB TRUE/TRUE RGB/RGB TRUE/ALB B13/TBB; do
-            curl -sL -A "Mozilla/5.0" -o /tmp/x.jpg -w "product $p %{http_code} %{content_type} %{size_download}\n" "$B/$BT/fd/$VT/$p/3/6/3.jpg"
-          done
-          for p in TRUE_COLOR TRUECOLOR TC/TC TRUE_COLOR/TC; do
-            curl -sL -A "Mozilla/5.0" -o /tmp/x.jpg -w "product $p %{http_code} %{content_type} %{size_download}\n" "$B/$BT/fd/$VT/$p/3/6/3.jpg"
-          done
+          curl -sL -A "Mozilla/5.0" https://www.jma.go.jp/bosai/himawari/ -o page.html
+          grep -oE "satimg/[^\"' ]*" page.html | sort -u | head -40
+          grep -oE "(B[0-9]{2}|TRUE|RGB|TC)[A-Za-z_]*/[A-Za-z]*" page.html | sort -u | head -40
+          grep -oE "\"[^\"]*(wv|WV|vapor|vapour|true|True|TRUE|color|colour)[^\"]*\"" page.html | sort -u | head -40
+          grep -oE "\.js[^\"']*" page.html | sort -u | head -20
