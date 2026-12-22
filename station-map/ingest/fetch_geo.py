@@ -15,8 +15,8 @@ import shapefile
 
 COAST_URL = "https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_coastline.zip"
 STATES_URL = "https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_1_states_provinces.zip"
-# lon_min, lat_min, lon_max, lat_max: area around mainland Australia and Tasmania
-BBOX = (105.0, -50.0, 165.0, -5.0)
+# lon_min, lat_min, lon_max, lat_max: Australia, Tasmania and New Zealand
+BBOX = (105.0, -50.0, 180.0, -5.0)
 DECIMALS = 4
 
 
