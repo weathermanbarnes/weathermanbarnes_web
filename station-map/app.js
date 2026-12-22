@@ -99,17 +99,16 @@ function kmhToKt(values) {
   return values.map((v) => (v === null ? null : v / KMH_PER_KT));
 }
 
-function dayStarts(times) {
-  const seen = new Set();
-  const starts = [];
-  times.forEach((t) => {
-    const day = t.slice(0, 8);
-    if (!seen.has(day)) {
-      seen.add(day);
-      starts.push(t);
-    }
-  });
-  return starts;
+
+function sixHourTicks(times) {
+  const step = 6 * 3600e3;
+  const first = localMs(times[0]);
+  const last = localMs(times[times.length - 1]);
+  const ticks = [];
+  for (let ms = Math.ceil(first / step) * step; ms <= last; ms += step) {
+    ticks.push(new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
+  }
+  return ticks;
 }
 
 function groupByDay(times) {
@@ -127,7 +126,7 @@ function dailyExtremeAnnotations(times, values, yref) {
     if (!valid.length) return;
     const hi = valid.reduce((a, b) => (values[b] > values[a] ? b : a));
     const lo = valid.reduce((a, b) => (values[b] < values[a] ? b : a));
-    [[hi, -14, '#b00000'], [lo, 16, '#0b4f9c']].forEach(([i, shift, color]) => {
+    [[hi, 18, '#b00000'], [lo, -18, '#0b4f9c']].forEach(([i, shift, color]) => {
       annotations.push({
         x: toIsoTime(times[i]), y: values[i], xref: 'x', yref,
         text: `<b>${values[i].toFixed(1)}</b>`, showarrow: false, yshift: shift,
@@ -226,8 +225,9 @@ function buildChart(station, history) {
       line: { color: CHART_COLORS.rainTotal, width: 2 } },
   ];
 
-  const midnights = dayStarts(history.time).map(toIsoTime);
-  const tickText = midnights.map((t) => {
+  const sixHourly = sixHourTicks(history.time);
+  const tickText = sixHourly.map((t) => {
+    if (!t.endsWith('00:00')) return t.slice(11, 16);
     const d = new Date(t.replace(' ', 'T') + ':00');
     return d.toLocaleDateString('en-AU', { weekday: 'short', day: '2-digit', month: '2-digit' });
   });
@@ -240,20 +240,18 @@ function buildChart(station, history) {
     })),
   ];
 
-  const dayLines = midnights.map((t) => ({
-    type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: 0, y1: 1,
-    line: { color: '#bbb', width: 1 },
+  const panels = [[0.76, 0.97], [0.53, 0.7], [0.27, 0.44], [0, 0.19]];
+  const gridShapes = panels.flatMap(([y0, y1]) => sixHourly.map((t) => {
+    const isMidnight = t.endsWith('00:00');
+    return {
+      type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0, y1,
+      line: { color: isMidnight ? '#8c96a0' : '#d5dae0', width: isMidnight ? 1.2 : 0.7 },
+    };
   }));
 
   const axis = (domain, extra = {}) => ({
     domain, showgrid: true, gridcolor: '#e5e5e5', zeroline: false, ...extra,
   });
-  const panels = [[0.76, 0.97], [0.53, 0.7], [0.27, 0.44], [0, 0.19]];
-  const panelBands = panels.map(([y0, y1]) => ({
-    type: 'rect', xref: 'paper', yref: 'paper', x0: 0, x1: 1, y0, y1,
-    fillcolor: '#f4f6f8', line: { color: '#c8ced6', width: 1 }, layer: 'below',
-  }));
-
   const layout = {
     title: {
       text: `${station.name}, ${station.state}<br><span style="font-size:13px">${summaryText(station)}</span>`,
@@ -262,9 +260,9 @@ function buildChart(station, history) {
     height: 1050,
     margin: { l: 70, r: 70, t: 110, b: 80 },
     showlegend: false,
-    shapes: [...panelBands, ...dayLines],
+    shapes: gridShapes,
     annotations,
-    xaxis: { anchor: 'y6', gridcolor: '#ccc', tickmode: 'array', tickvals: midnights, ticktext: tickText },
+    xaxis: { anchor: 'y6', showgrid: false, tickmode: 'array', tickvals: sixHourly, ticktext: tickText },
     yaxis: axis(panels[0], { title: { text: 'Temp [°C]' } }),
     yaxis2: axis(panels[1], { title: { text: 'MSLP [hPa]' } }),
     yaxis3: { overlaying: 'y2', side: 'right', range: [0, 360], tickvals: [0, 90, 180, 270, 360],
