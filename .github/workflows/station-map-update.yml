@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install test dependencies
+        run: python3 -m pip install numpy pillow
+
       - name: Run station map tests
         run: python3 -m unittest discover -s station-map/tests -v
 
