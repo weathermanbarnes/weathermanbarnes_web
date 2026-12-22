@@ -1,10 +1,12 @@
 const TEMP_SCALE = [
-  { max: 10, color: '#2c7bb6', label: 'below 10°C' },
+  { max: 0, color: '#ffffff', text: '#111', label: 'below 0°C' },
+  { max: 10, color: '#2c7bb6', text: '#fff', label: '0–10°C' },
   { max: 18, color: '#00a6ca', label: '10–18°C' },
   { max: 25, color: '#7bc96f', label: '18–25°C' },
   { max: 30, color: '#fdae61', label: '25–30°C' },
   { max: 35, color: '#f46d43', label: '30–35°C' },
-  { max: Infinity, color: '#a50026', label: '35°C and above' },
+  { max: 40, color: '#a50026', text: '#fff', label: '35–40°C' },
+  { max: Infinity, color: '#ff00ff', text: '#111', label: '40°C and above' },
 ];
 
 const RAIN_SCALE = [
@@ -13,14 +15,19 @@ const RAIN_SCALE = [
   { max: 5, color: '#4292c6', text: '#fff', label: '1–5 mm' },
   { max: 10, color: '#2171b5', text: '#fff', label: '5–10 mm' },
   { max: 20, color: '#08519c', text: '#fff', label: '10–20 mm' },
-  { max: Infinity, color: '#4b0082', text: '#fff', label: '20 mm and above' },
+  { max: 50, color: '#4b0082', text: '#fff', label: '20–50 mm' },
+  { max: 100, color: '#5e2a8f', text: '#fff', label: '50–100 mm' },
+  { max: 200, color: '#7b3fa6', text: '#fff', label: '100–200 mm' },
+  { max: Infinity, color: '#b07fd6', text: '#111', label: '200 mm and above' },
 ];
 
+// Category edges are in knots.
 const WIND_SCALE = [
-  { max: 20, color: '#d9ecf7', text: '#111' },
-  { max: 40, color: '#9ecae1', text: '#111' },
-  { max: 60, color: '#4292c6', text: '#fff' },
-  { max: 80, color: '#2171b5', text: '#fff' },
+  { max: 5, color: '#e0f3ff', text: '#111' },
+  { max: 10, color: '#9ecae1', text: '#111' },
+  { max: 20, color: '#4292c6', text: '#fff' },
+  { max: 35, color: '#2171b5', text: '#fff' },
+  { max: 45, color: '#08519c', text: '#fff' },
   { max: Infinity, color: '#08306b', text: '#fff' },
 ];
 
@@ -33,13 +40,14 @@ let windUnit = 'kt';
 
 function windLegendSteps() {
   const { fromKmh, unit } = WIND_UNITS[windUnit];
+  const toUnit = (kt) => Math.round(fromKmh(kt * KMH_PER_KT));
   return WIND_SCALE.map((step, i) => {
     const lower = i === 0 ? null : WIND_SCALE[i - 1].max;
     const upper = step.max;
     let label;
-    if (lower === null) label = `under ${Math.round(fromKmh(upper))} ${unit}`;
-    else if (upper === Infinity) label = `${Math.round(fromKmh(lower))} ${unit} and above`;
-    else label = `${Math.round(fromKmh(lower))}–${Math.round(fromKmh(upper))} ${unit}`;
+    if (lower === null) label = `under ${toUnit(upper)} ${unit}`;
+    else if (upper === Infinity) label = `${toUnit(lower)} ${unit} and above`;
+    else label = `${toUnit(lower)}–${toUnit(upper)} ${unit}`;
     return { ...step, label };
   });
 }
@@ -100,7 +108,8 @@ function summaryText(station) {
 function windIcon(station) {
   const speed = station.wind_spd_kmh;
   const degrees = (COMPASS_DEG[station.wind_dir] + 180) % 360;
-  const step = speed === null ? null : WIND_SCALE.find((s) => speed < s.max);
+  const speedKt = speed === null ? null : speed / KMH_PER_KT;
+  const step = speedKt === null ? null : WIND_SCALE.find((s) => speedKt < s.max);
   const background = step ? step.color : '#bbb';
   const color = step ? step.text : '#111';
   const text = speed === null ? '–' : Math.round(WIND_UNITS[windUnit].fromKmh(speed));
@@ -185,7 +194,13 @@ function setWindUnit(unit) {
 }
 
 const SATELLITE_FRAME_URL = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/frame.json';
+const SATELLITE_PRODUCTS = {
+  ir: { code: 'B13', label: 'Infrared', attribution: 'Himawari infrared (B13): JMA' },
+  wv: { code: 'B08', label: 'Water vapour', attribution: 'Himawari water vapour (B08): JMA' },
+};
+let satelliteProduct = 'ir';
 let satelliteLayer = null;
+let satelliteLayerProduct = null;
 
 function markPressed(selector, attribute, value) {
   document.querySelectorAll(selector).forEach((button) => {
@@ -193,18 +208,23 @@ function markPressed(selector, attribute, value) {
   });
 }
 
-async function loadSatelliteLayer() {
+async function loadSatelliteLayer(product) {
   const frame = await (await fetch(`${SATELLITE_FRAME_URL}?v=${Date.now()}`, { cache: 'no-store' })).json();
+  const { code, attribution } = SATELLITE_PRODUCTS[product];
   return L.tileLayer(
-    `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/B13/TBB/{z}/{x}/{y}.jpg`,
-    { maxNativeZoom: 5, maxZoom: 10, attribution: 'Himawari B13 infrared: JMA' }
+    `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/${code}/TBB/{z}/{x}/{y}.jpg`,
+    { maxNativeZoom: 5, maxZoom: 10, attribution }
   );
 }
 
 async function setBackground(background) {
   if (background === 'satellite') {
     try {
-      if (!satelliteLayer) satelliteLayer = await loadSatelliteLayer();
+      if (!satelliteLayer || satelliteLayerProduct !== satelliteProduct) {
+        if (satelliteLayer) map.removeLayer(satelliteLayer);
+        satelliteLayer = await loadSatelliteLayer(satelliteProduct);
+        satelliteLayerProduct = satelliteProduct;
+      }
     } catch (error) {
       document.getElementById('status').textContent = `Satellite background unavailable (${error.message}).`;
       return;
@@ -216,6 +236,15 @@ async function setBackground(background) {
     osmLayer.addTo(map);
   }
   markPressed('#background-toggle button', 'background', background);
+  document.getElementById('satellite-products').hidden = background !== 'satellite';
+}
+
+function setSatelliteProduct(product) {
+  satelliteProduct = product;
+  markPressed('#satellite-products button', 'product', product);
+  if (document.querySelector('#background-toggle button[aria-pressed="true"]')?.dataset.background === 'satellite') {
+    setBackground('satellite');
+  }
 }
 
 function setOverlayPressed(overlay, on) {
@@ -242,8 +271,8 @@ async function toggleOutlines(on) {
           }))
       );
       outlineLayer = L.layerGroup([
-        L.geoJSON(coast, { style: { color: '#1f2937', weight: 1.2, fill: false } }),
-        L.geoJSON(states, { style: { color: '#4b5563', weight: 1.2, dashArray: '5 4', fill: false } }),
+        L.geoJSON(coast, { style: { color: '#ffd400', weight: 1.6, fill: false } }),
+        L.geoJSON(states, { style: { color: '#ffd400', weight: 1.4, fill: false } }),
       ]);
     } catch (error) {
       document.getElementById('status').textContent =
@@ -277,6 +306,10 @@ function addModeToggle() {
         <button type="button" data-background="map">Map</button>
         <button type="button" data-background="satellite">Satellite</button>
       </div>
+      <div id="satellite-products" class="mode-toggle leaflet-bar" hidden>
+        <button type="button" data-product="ir">Infrared</button>
+        <button type="button" data-product="wv">Water vapour</button>
+      </div>
       <div id="overlay-toggle" class="mode-toggle leaflet-bar">
         <button type="button" data-overlay="markers" aria-pressed="true">Markers</button>
         <button type="button" data-overlay="outlines" aria-pressed="false">Coastlines &amp; states</button>
@@ -288,6 +321,7 @@ function addModeToggle() {
       if (button.dataset.mode) setMode(button.dataset.mode);
       if (button.dataset.unit) setWindUnit(button.dataset.unit);
       if (button.dataset.background) setBackground(button.dataset.background);
+      if (button.dataset.product) setSatelliteProduct(button.dataset.product);
       if (button.dataset.overlay === 'markers') toggleMarkers(button.getAttribute('aria-pressed') !== 'true');
       if (button.dataset.overlay === 'outlines') toggleOutlines(button.getAttribute('aria-pressed') !== 'true');
     });
@@ -313,6 +347,7 @@ addLegend();
 setMode('temp');
 setWindUnit(windUnit);
 markPressed('#background-toggle button', 'background', 'map');
+markPressed('#satellite-products button', 'product', satelliteProduct);
 
 const COMPASS_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
