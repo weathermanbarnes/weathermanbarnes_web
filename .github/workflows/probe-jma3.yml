@@ -6,14 +6,14 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe JMA RGB candidates
+      - name: Probe JMA RGB candidates at Australian tiles
         run: |
           B="https://www.jma.go.jp/bosai/himawari/data/satimg"
           curl -sL -A "Mozilla/5.0" $B/targetTimes_fd.json -o t.json
           BT=$(jq -r '.[-1].basetime' t.json); VT=$(jq -r '.[-1].validtime' t.json)
-          echo "frame $BT"
-          for p in B13/TBB B08/TBB B03/ALBD REP/ETC SND/ETC REP/TBB; do
-            for z in 3 4 5; do
-              curl -sL -A "Mozilla/5.0" -o /tmp/x.jpg -w "product $p z$z %{http_code} %{content_type} %{size_download}\n" "$B/$BT/fd/$VT/$p/$z/$((z*2))/$((z))".jpg
+          for p in B13/TBB B03/ALBD REP/ETC SND/ETC; do
+            for t in "4 12 6" "5 24 12" "5 25 13"; do
+              set -- $t
+              curl -sL -A "Mozilla/5.0" -o /tmp/x.jpg -w "product $p z$1/$2/$3 %{http_code} %{content_type} %{size_download}\n" "$B/$BT/fd/$VT/$p/$1/$2/$3.jpg"
             done
           done
