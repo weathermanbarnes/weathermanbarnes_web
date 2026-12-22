@@ -65,6 +65,11 @@ const stationMarkers = [];
 
 const map = L.map('map').setView([-25.5, 134.5], 4);
 
+const AUSTRALIA_BOUNDS = L.latLngBounds([-46, 110], [-7, 158]);
+map.setMaxBounds(AUSTRALIA_BOUNDS);
+map.options.maxBoundsViscosity = 1.0;
+map.setMinZoom(map.getBoundsZoom(AUSTRALIA_BOUNDS));
+
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 10,
   attribution: '&copy; OpenStreetMap contributors | Data: Australian Bureau of Meteorology',
