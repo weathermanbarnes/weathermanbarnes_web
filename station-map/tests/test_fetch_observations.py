@@ -45,6 +45,7 @@ class FetchStationTests(unittest.TestCase):
         with mock.patch.object(fo, "fetch_json", return_value=payload):
             record, history = fo.fetch_station(self.station)
         self.assertEqual(record["air_temp"], 31.2)
+        self.assertEqual(record["rain_since_9am"], 0.2)
         self.assertEqual(record["lat"], -33.94)
         self.assertEqual(record["observed_local"], "20260101150000")
         self.assertIsNone(record["error"])

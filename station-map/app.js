@@ -7,6 +7,29 @@ const TEMP_SCALE = [
   { max: Infinity, color: '#a50026', label: '35°C and above' },
 ];
 
+const RAIN_SCALE = [
+  { max: 0.2, color: '#e8f1fb', text: '#111', label: 'under 0.2 mm' },
+  { max: 1, color: '#9ecae1', text: '#111', label: '0.2–1 mm' },
+  { max: 5, color: '#4292c6', text: '#fff', label: '1–5 mm' },
+  { max: 10, color: '#2171b5', text: '#fff', label: '5–10 mm' },
+  { max: 20, color: '#08519c', text: '#fff', label: '10–20 mm' },
+  { max: Infinity, color: '#4b0082', text: '#fff', label: '20 mm and above' },
+];
+
+const MODES = {
+  temp: {
+    label: 'Temperature', title: 'Temperature', scale: TEMP_SCALE,
+    value: (s) => s.air_temp, format: (v) => `${v.toFixed(1)}°`,
+  },
+  rain: {
+    label: 'Rain since 9am', title: 'Rain since 9am', scale: RAIN_SCALE,
+    value: (s) => s.rain_since_9am, format: (v) => `${v.toFixed(1)} mm`,
+  },
+};
+let currentMode = 'temp';
+let legendDiv = null;
+const stationMarkers = [];
+
 const map = L.map('map').setView([-25.5, 134.5], 4);
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -14,9 +37,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors | Data: Australian Bureau of Meteorology',
 }).addTo(map);
 
-function tempColor(t) {
-  return TEMP_SCALE.find((step) => t < step.max).color;
-}
 
 function formatValue(value, unit) {
   return value === null || value === undefined ? '–' : `${value}${unit}`;
@@ -37,33 +57,74 @@ function summaryText(station) {
   ].join(' · ');
 }
 
-function markerFor(station) {
-  const icon = L.divIcon({
+function iconFor(station, mode) {
+  const { scale, value, format } = MODES[mode];
+  const v = value(station);
+  const step = v === null ? null : scale.find((s) => v < s.max);
+  const background = step ? step.color : '#bbb';
+  const color = step ? step.text ?? '#111' : '#111';
+  const text = v === null ? '–' : format(v);
+  return L.divIcon({
     className: 'temp-marker',
-    html: `<span style="background:${tempColor(station.air_temp)}">${station.air_temp.toFixed(1)}°</span>`,
-    iconSize: [48, 22],
-    iconAnchor: [24, 11],
+    html: `<span style="background:${background};color:${color}">${text}</span>`,
+    iconSize: [60, 22],
+    iconAnchor: [30, 11],
   });
-  return L.marker([station.lat, station.lon], { icon, title: station.name })
-    .on('click', () => openChart(station));
+}
+
+function markerFor(station) {
+  const marker = L.marker([station.lat, station.lon], {
+    icon: iconFor(station, currentMode), title: station.name,
+  }).on('click', () => openChart(station));
+  stationMarkers.push({ marker, station });
+  return marker;
+}
+
+function renderLegend() {
+  const { title, scale } = MODES[currentMode];
+  legendDiv.innerHTML = `<strong>${title}</strong>` + scale.map(
+    (step) => `<div><i style="background:${step.color}"></i>${step.label}</div>`
+  ).join('');
 }
 
 function addLegend() {
   const legend = L.control({ position: 'bottomright' });
   legend.onAdd = () => {
-    const div = L.DomUtil.create('div', 'legend');
-    div.innerHTML = '<strong>Temperature</strong>' + TEMP_SCALE.map(
-      (step) => `<div><i style="background:${step.color}"></i>${step.label}</div>`
-    ).join('');
-    return div;
+    legendDiv = L.DomUtil.create('div', 'legend');
+    return legendDiv;
   };
   legend.addTo(map);
 }
 
+function setMode(mode) {
+  currentMode = mode;
+  stationMarkers.forEach(({ marker, station }) => marker.setIcon(iconFor(station, mode)));
+  renderLegend();
+  document.querySelectorAll('#mode-toggle button').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
+}
+
+function addModeToggle() {
+  const control = L.control({ position: 'topright' });
+  control.onAdd = () => {
+    const div = L.DomUtil.create('div', 'mode-toggle leaflet-bar');
+    div.id = 'mode-toggle';
+    div.innerHTML = Object.entries(MODES).map(
+      ([mode, { label }]) => `<button type="button" data-mode="${mode}">${label}</button>`
+    ).join('');
+    L.DomEvent.disableClickPropagation(div);
+    div.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (button) setMode(button.dataset.mode);
+    });
+    return div;
+  };
+  control.addTo(map);
+}
+
 function render(data) {
-  const stations = data.stations.filter(
-    (s) => s.air_temp !== null && s.lat !== null && s.lon !== null
-  );
+  const stations = data.stations.filter((s) => s.lat !== null && s.lon !== null);
   const layer = L.featureGroup(stations.map(markerFor)).addTo(map);
   if (stations.length) map.fitBounds(layer.getBounds().pad(0.2));
 
@@ -74,7 +135,9 @@ function render(data) {
     (failed ? ` · ${failed} unavailable` : '');
 }
 
+addModeToggle();
 addLegend();
+setMode('temp');
 
 const COMPASS_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,

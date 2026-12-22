@@ -46,6 +46,13 @@ def fetch_json(url):
     raise last_error
 
 
+def to_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def latest_observation(payload):
     """Return the newest observation that has an air temperature, or None."""
     rows = payload.get("observations", {}).get("data", [])
@@ -104,6 +111,7 @@ def fetch_station(station):
         "lon": None,
         "observed_local": None,
         "bom_name": None,
+        "rain_since_9am": None,
         "error": None,
     }
     for field in OBS_FIELDS:
@@ -122,6 +130,7 @@ def fetch_station(station):
         record["lon"] = obs.get("lon")
         record["observed_local"] = obs.get("local_date_time_full")
         record["bom_name"] = obs.get("name")
+        record["rain_since_9am"] = to_float(obs.get("rain_trace"))
         for field in OBS_FIELDS:
             record[field] = obs.get(field)
     except Exception as exc:
