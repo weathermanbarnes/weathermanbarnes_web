@@ -258,17 +258,22 @@ async function setBackground(background) {
     if (satelliteLayer) map.removeLayer(satelliteLayer);
     osmLayer.addTo(map);
   }
-  markPressed('#background-toggle button', 'background', background);
-  document.getElementById('satellite-products').hidden = background !== 'satellite';
+  setBackgroundPressed(background);
   if (background !== 'satellite') document.getElementById('satellite-time').hidden = true;
+}
+
+function setBackgroundPressed(background) {
+  document.querySelectorAll('#background-toggle button').forEach((button) => {
+    const active = background === 'map'
+      ? button.dataset.background === 'map'
+      : button.dataset.product === satelliteProduct;
+    button.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function setSatelliteProduct(product) {
   satelliteProduct = product;
-  markPressed('#satellite-products button', 'product', product);
-  if (document.querySelector('#background-toggle button[aria-pressed="true"]')?.dataset.background === 'satellite') {
-    setBackground('satellite');
-  }
+  setBackground('satellite');
 }
 
 function setOverlayPressed(overlay, on) {
@@ -328,9 +333,6 @@ function addModeToggle() {
       </div>
       <div id="background-toggle" class="mode-toggle leaflet-bar">
         <button type="button" data-background="map">Map</button>
-        <button type="button" data-background="satellite">Satellite</button>
-      </div>
-      <div id="satellite-products" class="mode-toggle leaflet-bar" hidden>
         <button type="button" data-product="tc">True colour</button>
         <button type="button" data-product="ir">Infrared</button>
         <button type="button" data-product="wv">Water vapour</button>
@@ -372,8 +374,7 @@ addModeToggle();
 addLegend();
 setMode('temp');
 setWindUnit(windUnit);
-markPressed('#background-toggle button', 'background', 'map');
-markPressed('#satellite-products button', 'product', satelliteProduct);
+setBackgroundPressed('map');
 
 const COMPASS_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
