@@ -31,7 +31,7 @@ EARTH_POL_RADIUS = 6356752.3
 SAT_DISTANCE = 35785831.0 + EARTH_EQ_RADIUS
 DISK_HALF_ANGLE = math.asin(EARTH_EQ_RADIUS / SAT_DISTANCE)
 
-BOUNDS = {"north": 30.0, "south": -70.0, "west": 50.0, "east": 240.0}
+BOUNDS = {"north": 0.0, "south": -60.0, "west": 90.0, "east": 180.0}
 OUT_WIDTH = 3600
 
 
