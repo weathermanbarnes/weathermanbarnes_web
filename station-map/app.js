@@ -210,8 +210,23 @@ function markPressed(selector, attribute, value) {
   });
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// validtime is yyyymmddhhmmss in UTC.
+function formatSatelliteTime(validtime) {
+  const t = validtime;
+  return `${+t.slice(6, 8)} ${MONTHS[+t.slice(4, 6) - 1]} ${t.slice(0, 4)}, ${t.slice(8, 10)}:${t.slice(10, 12)} UTC`;
+}
+
+function showSatelliteTime(validtime) {
+  const el = document.getElementById('satellite-time');
+  el.textContent = `Satellite image valid ${formatSatelliteTime(validtime)}`;
+  el.hidden = false;
+}
+
 async function loadSatelliteLayer(product) {
   const frame = await (await fetch(`${SATELLITE_FRAME_URL}?v=${Date.now()}`, { cache: 'no-store' })).json();
+  showSatelliteTime(frame.validtime);
   const { path, attribution } = SATELLITE_PRODUCTS[product];
   return L.tileLayer(
     `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/${path}/{z}/{x}/{y}.jpg`,
@@ -239,6 +254,7 @@ async function setBackground(background) {
   }
   markPressed('#background-toggle button', 'background', background);
   document.getElementById('satellite-products').hidden = background !== 'satellite';
+  if (background !== 'satellite') document.getElementById('satellite-time').hidden = true;
 }
 
 function setSatelliteProduct(product) {

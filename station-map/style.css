@@ -31,6 +31,24 @@ header p {
   min-height: 0;
 }
 
+#satellite-time {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 3px 10px;
+  background: rgba(31, 41, 55, 0.85);
+  color: #f9fafb;
+  border-radius: 4px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+#satellite-time[hidden] {
+  display: none;
+}
+
 .temp-marker span {
   display: flex;
   align-items: center;
