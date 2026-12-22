@@ -143,8 +143,13 @@ function localMs(t) {
 }
 
 // BoM rain_trace is the rain since 09:00 local, so each 9am-to-9am window starts at zero.
+// BoM times mark the end of each accumulation period, so the 09:00 reading closes the previous 9am window.
+function periodEndMs(t) {
+  return localMs(t) - 60e3;
+}
+
 function rainWindowKey(t) {
-  return new Date(localMs(t) - 9 * 3600e3).toISOString().slice(0, 10);
+  return new Date(periodEndMs(t) - 9 * 3600e3).toISOString().slice(0, 10);
 }
 
 function hourlyRain(times, trace) {
@@ -158,15 +163,18 @@ function hourlyRain(times, trace) {
       return;
     }
     const window = rainWindowKey(t);
-    let delta = prev !== null && window === prevWindow ? value - prev : value;
+    let delta;
+    if (prev === null) delta = 0;
+    else if (window === prevWindow) delta = value - prev;
+    else delta = value;
     delta = Math.max(0, delta);
     prev = value;
     prevWindow = window;
-    const hour = t.slice(0, 10);
+    const hour = new Date(periodEndMs(t)).toISOString().slice(0, 13);
     hourly[hour] = (hourly[hour] || 0) + delta;
   });
   return Object.keys(hourly).sort().map((hour) => ({
-    x: toIsoTime(`${hour}0000`), total: hourly[hour],
+    x: `${hour.slice(0, 10)} ${hour.slice(11, 13)}:00`, total: hourly[hour],
   }));
 }
 
