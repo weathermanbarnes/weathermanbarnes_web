@@ -195,8 +195,10 @@ function setWindUnit(unit) {
 
 const SATELLITE_FRAME_URL = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/frame.json';
 const SATELLITE_PRODUCTS = {
-  ir: { code: 'B13', label: 'Infrared', attribution: 'Himawari infrared (B13): JMA' },
-  wv: { code: 'B08', label: 'Water vapour', attribution: 'Himawari water vapour (B08): JMA' },
+  ir: { path: 'B13/TBB', attribution: 'Himawari infrared (B13): JMA' },
+  wv: { path: 'B08/TBB', attribution: 'Himawari water vapour (B08): JMA' },
+  tc: { path: 'REP/ETC', attribution: 'Himawari true colour: JMA' },
+  enh: { path: 'SND/ETC', attribution: 'Himawari enhanced composite (SND): JMA' },
 };
 let satelliteProduct = 'ir';
 let satelliteLayer = null;
@@ -210,9 +212,9 @@ function markPressed(selector, attribute, value) {
 
 async function loadSatelliteLayer(product) {
   const frame = await (await fetch(`${SATELLITE_FRAME_URL}?v=${Date.now()}`, { cache: 'no-store' })).json();
-  const { code, attribution } = SATELLITE_PRODUCTS[product];
+  const { path, attribution } = SATELLITE_PRODUCTS[product];
   return L.tileLayer(
-    `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/${code}/TBB/{z}/{x}/{y}.jpg`,
+    `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/${path}/{z}/{x}/{y}.jpg`,
     { maxNativeZoom: 5, maxZoom: 10, attribution }
   );
 }
@@ -309,6 +311,8 @@ function addModeToggle() {
       <div id="satellite-products" class="mode-toggle leaflet-bar" hidden>
         <button type="button" data-product="ir">Infrared</button>
         <button type="button" data-product="wv">Water vapour</button>
+        <button type="button" data-product="tc">True colour</button>
+        <button type="button" data-product="enh">Enhanced</button>
       </div>
       <div id="overlay-toggle" class="mode-toggle leaflet-bar">
         <button type="button" data-overlay="markers" aria-pressed="true">Markers</button>
