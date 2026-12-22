@@ -8,14 +8,15 @@ jobs:
     steps:
       - name: Probe
         run: |
-          curl -s -A "Mozilla/5.0" https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json | head -c 600; echo
-          curl -s -A "Mozilla/5.0" https://himawari8-dl.nict.go.jp/himawari8/img/D531106/latest.json; echo
-          T=$(curl -s -A "Mozilla/5.0" https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json | python3 -c "import json,sys;print(json.load(sys.stdin)['timestamps_int'][0])" 2>/dev/null); echo "ts=$T"
+          set +e
+          curl -sL -A "Mozilla/5.0" https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json -o lt.json
+          echo "KEYS:"; head -c 400 lt.json; echo
+          curl -sL -A "Mozilla/5.0" https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json -o /dev/null -w "%{http_code}\n"
           for u in \
-            "https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json" \
-            "https://rammb-slider.cira.colostate.edu/data/imagery/$(echo $T | cut -c1-8)/himawari---full_disk/band_13/$T/0/0/0.png" \
-            "https://rammb-slider.cira.colostate.edu/data/imagery/$(echo $T | cut -c1-8)/himawari---full_disk/band_13/$T/2/2/2.png" \
-            "https://rammb-slider.cira.colostate.edu/data/imagery/$(echo $T | cut -c1-8)/himawari---full_disk/band_13/$T/0/0/0.png" \
-            "https://rammb-slider.cira.colostate.edu/data/imagery/$(echo $T | cut -c1-8)/himawari---full_disk/band_13/$T/4/0/0.png" ; do
-            curl -s -A "Mozilla/5.0" -o /tmp/o -w "%{http_code} %{content_type} %{size_download} $u\n" "$u"
+            "https://rammb-slider.cira.colostate.edu/data/imagery/20261222/himawari---full_disk/band_13/20261222023000/0/0/0.png" \
+            "https://rammb-slider.cira.colostate.edu/data/imagery/20261222/himawari---full_disk/band_13/20261222023000/2/0/0.png" \
+            "https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json"; do
+            curl -sL -A "Mozilla/5.0" -o /tmp/o -w "%{http_code} %{content_type} %{size_download} $u\n" "$u"
           done
+          curl -sL -A "Mozilla/5.0" https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json -o /dev/null
+          curl -sL -A "Mozilla/5.0" -o /dev/null -w "%{http_code}\n" https://rammb-slider.cira.colostate.edu/data/imagery/
