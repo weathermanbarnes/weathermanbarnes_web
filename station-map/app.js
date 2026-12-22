@@ -35,7 +35,7 @@ const MODES = {
   },
   wind: {
     label: 'Wind', title: 'Wind speed (km/h)', scale: WIND_SCALE,
-    note: 'Arrow points towards the direction the wind is from',
+    note: 'Arrow points in the direction the wind is blowing towards',
     value: (s) => s.wind_spd_kmh, format: (v) => `${Math.round(v)}`,
   },
 };
@@ -72,7 +72,7 @@ function summaryText(station) {
 
 function windIcon(station) {
   const speed = station.wind_spd_kmh;
-  const degrees = COMPASS_DEG[station.wind_dir];
+  const degrees = (COMPASS_DEG[station.wind_dir] + 180) % 360;
   const step = speed === null ? null : WIND_SCALE.find((s) => speed < s.max);
   const background = step ? step.color : '#bbb';
   const color = step ? step.text : '#111';
