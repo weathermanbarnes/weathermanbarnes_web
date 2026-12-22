@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-22T04:26:19Z",
+  "generated_utc": "2026-12-22T11:13:30Z",
   "source": "Australian Bureau of Meteorology",
   "stations": [
     {
@@ -8,16 +8,16 @@
       "state": "NSW",
       "lat": -33.9,
       "lon": 151.2,
-      "observed_local": "20261222150000",
+      "observed_local": "20261222213000",
       "bom_name": "Sydney Airport",
       "rain_since_9am": 0.0,
       "error": null,
-      "air_temp": 29.1,
-      "apparent_t": 25.0,
-      "rel_hum": 49,
-      "dewpt": 17.3,
-      "wind_dir": "NE",
-      "wind_spd_kmh": 35
+      "air_temp": 24.5,
+      "apparent_t": 22.3,
+      "rel_hum": 80,
+      "dewpt": 20.8,
+      "wind_dir": "NNE",
+      "wind_spd_kmh": 33
     },
     {
       "id": "IDN60903.94926",
@@ -25,16 +25,16 @@
       "state": "ACT",
       "lat": -35.3,
       "lon": 149.2,
-      "observed_local": "20261222150400",
+      "observed_local": "20261222220000",
       "bom_name": "Canberra",
       "rain_since_9am": 0.0,
       "error": null,
-      "air_temp": 34.2,
-      "apparent_t": 28.9,
-      "rel_hum": 16,
-      "dewpt": 4.8,
-      "wind_dir": "NW",
-      "wind_spd_kmh": 22
+      "air_temp": 25.2,
+      "apparent_t": 24.7,
+      "rel_hum": 33,
+      "dewpt": 7.8,
+      "wind_dir": "CALM",
+      "wind_spd_kmh": 0
     },
     {
       "id": "IDV60901.94866",
@@ -42,16 +42,16 @@
       "state": "VIC",
       "lat": -37.7,
       "lon": 144.8,
-      "observed_local": "20261222152000",
+      "observed_local": "20261222220000",
       "bom_name": "Melbourne Airport",
       "rain_since_9am": 0.0,
       "error": null,
-      "air_temp": 37.9,
-      "apparent_t": 29.6,
-      "rel_hum": 16,
-      "dewpt": 7.7,
+      "air_temp": 29.1,
+      "apparent_t": 24.8,
+      "rel_hum": 25,
+      "dewpt": 7.1,
       "wind_dir": "N",
-      "wind_spd_kmh": 41
+      "wind_spd_kmh": 19
     },
     {
       "id": "IDQ60901.94578",
@@ -59,16 +59,16 @@
       "state": "QLD",
       "lat": -27.4,
       "lon": 153.1,
-      "observed_local": "20261222140000",
+      "observed_local": "20261222210000",
       "bom_name": "Brisbane Airport",
       "rain_since_9am": 4.0,
       "error": null,
-      "air_temp": 25.5,
-      "apparent_t": 27.8,
-      "rel_hum": 88,
-      "dewpt": 23.4,
-      "wind_dir": "E",
-      "wind_spd_kmh": 17
+      "air_temp": 24.7,
+      "apparent_t": 27.3,
+      "rel_hum": 87,
+      "dewpt": 22.6,
+      "wind_dir": "ENE",
+      "wind_spd_kmh": 13
     },
     {
       "id": "IDT60901.94970",
@@ -76,16 +76,16 @@
       "state": "TAS",
       "lat": -42.9,
       "lon": 147.3,
-      "observed_local": "20261222150000",
+      "observed_local": "20261222220000",
       "bom_name": "Hobart",
-      "rain_since_9am": 0.0,
+      "rain_since_9am": 3.0,
       "error": null,
-      "air_temp": 39.6,
-      "apparent_t": 34.2,
-      "rel_hum": 18,
-      "dewpt": 10.8,
-      "wind_dir": "NW",
-      "wind_spd_kmh": 30
+      "air_temp": 20.6,
+      "apparent_t": 22.6,
+      "rel_hum": 89,
+      "dewpt": 18.7,
+      "wind_dir": "WSW",
+      "wind_spd_kmh": 6
     },
     {
       "id": "IDD60901.94120",
@@ -93,16 +93,16 @@
       "state": "NT",
       "lat": -12.4,
       "lon": 130.9,
-      "observed_local": "20261222133000",
+      "observed_local": "20261222203000",
       "bom_name": "Darwin Airport",
-      "rain_since_9am": 0.0,
+      "rain_since_9am": 17.6,
       "error": null,
-      "air_temp": 32.0,
-      "apparent_t": 35.6,
-      "rel_hum": 75,
-      "dewpt": 27.0,
-      "wind_dir": "WNW",
-      "wind_spd_kmh": 22
+      "air_temp": 26.8,
+      "apparent_t": 31.8,
+      "rel_hum": 98,
+      "dewpt": 26.5,
+      "wind_dir": "WSW",
+      "wind_spd_kmh": 13
     }
   ]
 }
