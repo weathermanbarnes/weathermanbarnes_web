@@ -183,7 +183,7 @@ function setWindUnit(unit) {
 }
 
 const SATELLITE_BASE = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/';
-const SATELLITE_BOUNDS = [[-46, 110], [-7, 158]];
+const SATELLITE_BOUNDS = [[-70, 50], [30, 240]];
 let satelliteLayer = null;
 
 function markPressed(selector, attribute, value) {

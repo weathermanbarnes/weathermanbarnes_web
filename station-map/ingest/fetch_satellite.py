@@ -31,8 +31,8 @@ EARTH_POL_RADIUS = 6356752.3
 SAT_DISTANCE = 35785831.0 + EARTH_EQ_RADIUS
 DISK_HALF_ANGLE = math.asin(EARTH_EQ_RADIUS / SAT_DISTANCE)
 
-BOUNDS = {"north": -7.0, "south": -46.0, "west": 110.0, "east": 158.0}
-OUT_WIDTH = 1800
+BOUNDS = {"north": 30.0, "south": -70.0, "west": 50.0, "east": 240.0}
+OUT_WIDTH = 3600
 
 
 def fetch_bytes(url, retries=2):
@@ -107,7 +107,8 @@ def pixel_for_angles(x, y):
 def build_background(full_disk):
     width = OUT_WIDTH
     north_y, south_y = merc_y(BOUNDS["north"]), merc_y(BOUNDS["south"])
-    lats = lat_from_merc_y(np.linspace(north_y, south_y, int(width * 0.9)))[:, None]
+    rows = round(width * (north_y - south_y) / math.radians(BOUNDS["east"] - BOUNDS["west"]))
+    lats = lat_from_merc_y(np.linspace(north_y, south_y, rows))[:, None]
     lons = np.linspace(BOUNDS["west"], BOUNDS["east"], width)[None, :]
 
     x, y = scan_angles(lats, lons)
