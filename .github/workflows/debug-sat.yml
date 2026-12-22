@@ -1,0 +1,23 @@
+name: debug-sat
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe Himawari endpoints
+        run: |
+          for u in \
+            https://himawari8-dl.nict.go.jp/himawari8/img/D531106/latest.json \
+            https://himawari8.nict.go.jp/himawari8/img/D531106/latest.json \
+            https://himawari8.nict.go.jp/himawari8/img/D531106/1d/550/latest.json \
+            https://www.data.jma.go.jp/mscweb/data/himawari/img_l2/ \
+            https://www.bom.gov.au/products/IDE00005.shtml \
+            https://reg.bom.gov.au/products/IDE00005.shtml \
+            https://reg.bom.gov.au/gms/IDE00005.jpg \
+            https://rammb-slider.cira.colostate.edu/data/json/himawari/full_disk/band_13/latest_times.json ; do
+            code=$(curl -s -L -o /tmp/o -w "%{http_code} %{size_download}" -A "Mozilla/5.0" "$u")
+            echo "$code $u"
+            head -c 200 /tmp/o | tr '\n' ' '; echo
+          done
