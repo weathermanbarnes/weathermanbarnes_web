@@ -1,0 +1,25 @@
+name: probe-jma
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe JMA
+        run: |
+          set +e
+          curl -sL -A "Mozilla/5.0" https://www.jma.go.jp/bosai/himawari/data/satimg/targetTimes_fd.json -o t.json -w "feed %{http_code} %{content_type}\n"
+          head -c 600 t.json; echo
+          python3 - <<'PY'
+import json,subprocess
+d=json.load(open('t.json'))
+print('entries', len(d), 'sample', d[-1] if isinstance(d,list) else d)
+e=d[-1]
+bt,vt=e['basetime'],e['validtime']
+print('basetime',bt,'validtime',vt)
+for z,x,y in [(3,6,3),(4,12,6),(5,24,12)]:
+    url=f"https://www.jma.go.jp/bosai/himawari/data/satimg/{bt}/fd/{vt}/B13/TBB/{z}/{x}/{y}.jpg"
+    r=subprocess.run(['curl','-sL','-A','Mozilla/5.0','-o','/tmp/t.jpg','-w','%{http_code} %{content_type} %{size_download}',url],capture_output=True,text=True)
+    print('tile',z,x,y,r.stdout)
+PY
