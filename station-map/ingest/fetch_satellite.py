@@ -17,11 +17,11 @@ import numpy as np
 from PIL import Image
 
 LATEST_URL = "https://himawari8-dl.nict.go.jp/himawari8/img/D531106/latest.json"
-TILE_URL = "https://himawari8-dl.nict.go.jp/himawari8/img/D531106/4d/550/{y}/{m}/{d}/{hms}_{col}_{row}.png"
+TILE_URL = "https://himawari8-dl.nict.go.jp/himawari8/img/D531106/8d/550/{y}/{m}/{d}/{hms}_{col}_{row}.png"
 USER_AGENT = "weathermanbarnes_web station-map (https://www.weathermanbarnes.com)"
 
 TILE_SIZE = 550
-TILES_PER_SIDE = 4
+TILES_PER_SIDE = 8
 FULL_DISK_PX = TILE_SIZE * TILES_PER_SIDE
 
 SAT_LON = 140.7
@@ -31,7 +31,7 @@ SAT_DISTANCE = 35785831.0 + EARTH_EQ_RADIUS
 DISK_HALF_ANGLE = math.asin(EARTH_EQ_RADIUS / SAT_DISTANCE)
 
 BOUNDS = {"north": -7.0, "south": -46.0, "west": 110.0, "east": 158.0}
-OUT_WIDTH = 1200
+OUT_WIDTH = 1800
 
 
 def fetch_bytes(url, retries=2):
@@ -58,10 +58,15 @@ def latest_image_time():
 def fetch_full_disk():
     yyyy, mm, dd, hms, _ = latest_image_time()
     full = np.zeros((FULL_DISK_PX, FULL_DISK_PX, 3), dtype=np.uint8)
-    for row in range(TILES_PER_SIDE):
-        for col in range(TILES_PER_SIDE):
-            url = TILE_URL.format(y=yyyy, m=mm, d=dd, hms=hms, col=col, row=row)
-            tile = Image.open(io.BytesIO(fetch_bytes(url))).convert("RGB")
+    jobs = [(row, col) for row in range(TILES_PER_SIDE) for col in range(TILES_PER_SIDE)]
+
+    def fetch_tile(job):
+        row, col = job
+        url = TILE_URL.format(y=yyyy, m=mm, d=dd, hms=hms, col=col, row=row)
+        return row, col, Image.open(io.BytesIO(fetch_bytes(url))).convert("RGB")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for row, col, tile in pool.map(fetch_tile, jobs):
             full[row * TILE_SIZE:(row + 1) * TILE_SIZE, col * TILE_SIZE:(col + 1) * TILE_SIZE] = np.asarray(tile)
     return full
 
