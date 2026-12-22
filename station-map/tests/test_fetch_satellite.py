@@ -22,13 +22,13 @@ def pixel(lat, lon):
 class GeostationaryGeometryTests(unittest.TestCase):
     def test_sub_satellite_point_is_disk_centre(self):
         col, row, _ = pixel(0.0, fs.SAT_LON)
-        self.assertAlmostEqual(col, fs.FULL_DISK_PX / 2, places=3)
-        self.assertAlmostEqual(row, fs.FULL_DISK_PX / 2, places=3)
+        self.assertAlmostEqual(col, fs.DISK_CENTRE_X, places=3)
+        self.assertAlmostEqual(row, fs.DISK_CENTRE_Y, places=3)
 
     def test_australia_is_south_west_of_centre(self):
         col, row, _ = pixel(-25.0, 134.0)
-        self.assertLess(col, fs.FULL_DISK_PX / 2)
-        self.assertGreater(row, fs.FULL_DISK_PX / 2)
+        self.assertLess(col, fs.DISK_CENTRE_X)
+        self.assertGreater(row, fs.DISK_CENTRE_X)
 
     def test_far_side_is_not_visible(self):
         self.assertTrue(view(-25.0, 134.0))

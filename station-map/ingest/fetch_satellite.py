@@ -30,6 +30,9 @@ EARTH_EQ_RADIUS = 6378137.0
 EARTH_POL_RADIUS = 6356752.3
 SAT_DISTANCE = 35785831.0 + EARTH_EQ_RADIUS
 DISK_HALF_ANGLE = math.asin(EARTH_EQ_RADIUS / SAT_DISTANCE)
+DISK_CENTRE_X = 2156.0
+DISK_CENTRE_Y = 2264.0
+DISK_RADIUS_PX = 2136.0
 
 BOUNDS = {"north": 0.0, "south": -60.0, "west": 90.0, "east": 180.0}
 OUT_WIDTH = 3600
@@ -99,10 +102,13 @@ def scan_angles(lat_deg, lon_deg):
 
 
 def pixel_for_angles(x, y):
-    """Map scan angles to full-disk pixel coordinates (image centre is the sub-satellite point)."""
-    centre = FULL_DISK_PX / 2
-    col = centre + (x / DISK_HALF_ANGLE) * centre
-    row = centre - (y / DISK_HALF_ANGLE) * centre
+    """Map scan angles to 4400 px full-disk pixel coordinates.
+
+    The Earth disk centre and radius were measured from its limb in the NICT image,
+    so they are not exactly the image centre or edge.
+    """
+    col = DISK_CENTRE_X + (x / DISK_HALF_ANGLE) * DISK_RADIUS_PX
+    row = DISK_CENTRE_Y - (y / DISK_HALF_ANGLE) * DISK_RADIUS_PX
     return col, row
 
 
