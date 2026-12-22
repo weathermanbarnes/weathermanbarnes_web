@@ -1,0 +1,47 @@
+name: Satellite background
+
+on:
+  schedule:
+    - cron: '15,45 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: satellite-background
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python3 -m pip install numpy pillow
+
+      - name: Run satellite tests
+        run: python3 -m unittest discover -s station-map/tests -v
+
+      - name: Build Himawari background
+        run: python3 station-map/ingest/fetch_satellite.py "$RUNNER_TEMP/satellite"
+
+      - name: Publish to the satellite branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan satellite-build
+          git rm -rf -q .
+          cp "$RUNNER_TEMP/satellite/"* .
+          git add -A
+          git commit -q -m "Himawari background $(date -u +'%Y-%m-%d %H:%MZ')"
+          git push -f origin HEAD:satellite

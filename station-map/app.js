@@ -70,7 +70,7 @@ map.setMaxBounds(AUSTRALIA_BOUNDS);
 map.options.maxBoundsViscosity = 1.0;
 map.setMinZoom(map.getBoundsZoom(AUSTRALIA_BOUNDS));
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 10,
   attribution: '&copy; OpenStreetMap contributors | Data: Australian Bureau of Meteorology',
 }).addTo(map);
@@ -182,6 +182,37 @@ function setWindUnit(unit) {
   });
 }
 
+const SATELLITE_BASE = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/';
+let satelliteLayer = null;
+
+function markPressed(selector, attribute, value) {
+  document.querySelectorAll(selector).forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset[attribute] === value));
+  });
+}
+
+async function setBackground(background) {
+  if (background === 'satellite' && !satelliteLayer) {
+    try {
+      const bounds = await (await fetch(`${SATELLITE_BASE}bounds.json`, { cache: 'no-cache' })).json();
+      satelliteLayer = L.imageOverlay(`${SATELLITE_BASE}latest.jpg`,
+        [[bounds.south, bounds.west], [bounds.north, bounds.east]],
+        { attribution: 'Himawari imagery: JMA / NICT' });
+    } catch (error) {
+      document.getElementById('status').textContent = `Satellite background unavailable (${error.message}).`;
+      return;
+    }
+  }
+  if (background === 'satellite') {
+    map.removeLayer(osmLayer);
+    satelliteLayer.addTo(map);
+  } else {
+    if (satelliteLayer) map.removeLayer(satelliteLayer);
+    osmLayer.addTo(map);
+  }
+  markPressed('#background-toggle button', 'background', background);
+}
+
 function addModeToggle() {
   const control = L.control({ position: 'topright' });
   control.onAdd = () => {
@@ -196,6 +227,10 @@ function addModeToggle() {
         ${Object.entries(WIND_UNITS).map(
           ([unit, { label }]) => `<button type="button" data-unit="${unit}">${label}</button>`
         ).join('')}
+      </div>
+      <div id="background-toggle" class="mode-toggle leaflet-bar">
+        <button type="button" data-background="map">Map</button>
+        <button type="button" data-background="satellite">Satellite</button>
       </div>`;
     L.DomEvent.disableClickPropagation(wrapper);
     wrapper.addEventListener('click', (event) => {
@@ -203,6 +238,7 @@ function addModeToggle() {
       if (!button) return;
       if (button.dataset.mode) setMode(button.dataset.mode);
       if (button.dataset.unit) setWindUnit(button.dataset.unit);
+      if (button.dataset.background) setBackground(button.dataset.background);
     });
     return wrapper;
   };
@@ -225,6 +261,7 @@ addModeToggle();
 addLegend();
 setMode('temp');
 setWindUnit(windUnit);
+markPressed('#background-toggle button', 'background', 'map');
 
 const COMPASS_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
