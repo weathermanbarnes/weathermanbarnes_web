@@ -2,7 +2,7 @@ name: Satellite background
 
 on:
   schedule:
-    - cron: '15,45 * * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,14 +25,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: python3 -m pip install numpy pillow
-
-      - name: Run satellite tests
+      - name: Run tests
         run: python3 -m unittest discover -s station-map/tests -v
 
-      - name: Build Himawari background
-        run: python3 station-map/ingest/fetch_satellite.py "$RUNNER_TEMP/satellite"
+      - name: Fetch latest Himawari frame
+        run: python3 station-map/ingest/fetch_himawari_frame.py "$RUNNER_TEMP/satellite"
 
       - name: Publish to the satellite branch
         run: |
@@ -44,5 +41,5 @@ jobs:
           git clean -fdxq
           cp "$RUNNER_TEMP/satellite/"* .
           git add -A
-          git commit -q -m "Himawari background $(date -u +'%Y-%m-%d %H:%MZ')"
+          git commit -q -m "Himawari frame $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -f origin HEAD:satellite
