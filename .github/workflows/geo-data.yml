@@ -1,0 +1,38 @@
+name: Geo data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python3 -m pip install pyshp
+
+      - name: Build coastline and state boundaries
+        run: python3 station-map/ingest/fetch_geo.py station-map/data/geo
+
+      - name: Commit geo data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add station-map/data/geo
+          if git diff --cached --quiet; then
+            echo "No change in geo data."
+          else
+            git commit -m "Update coastline and state boundary data"
+            git push
+          fi
