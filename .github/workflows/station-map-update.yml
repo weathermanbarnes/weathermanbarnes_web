@@ -1,8 +1,8 @@
-name: Station map update
+name: Station map and satellite update
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,10 +28,21 @@ jobs:
       - name: Run station map tests
         run: python3 -m unittest discover -s station-map/tests -v
 
+      - name: Decide whether to refresh station data
+        id: schedule
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( 10#$(date -u +%M) % 30 )) -lt 10 ]; then
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "refresh=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Fetch BoM observations
+        if: steps.schedule.outputs.refresh == 'true'
         run: python3 station-map/ingest/fetch_observations.py
 
       - name: Commit updated data
+        if: steps.schedule.outputs.refresh == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,3 +53,19 @@ jobs:
             git commit -m "Update station observations"
             git push
           fi
+
+      - name: Fetch latest Himawari frame
+        run: python3 station-map/ingest/fetch_himawari_frame.py "$RUNNER_TEMP/satellite"
+
+      - name: Publish to the satellite branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan satellite-build
+          git rm -rf -q .
+          git clean -fdxq
+          cp "$RUNNER_TEMP/satellite/"* .
+          git add -A
+          git commit -q -m "Himawari frame $(date -u +'%Y-%m-%d %H:%MZ')"
+          git push -f origin HEAD:satellite
