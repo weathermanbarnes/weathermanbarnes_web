@@ -184,8 +184,7 @@ function setWindUnit(unit) {
   });
 }
 
-const SATELLITE_BASE = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/';
-const SATELLITE_BOUNDS = [[-60, 90], [0, 180]];
+const SATELLITE_FRAME_URL = 'https://raw.githubusercontent.com/weathermanbarnes/weathermanbarnes_web/satellite/frame.json';
 let satelliteLayer = null;
 
 function markPressed(selector, attribute, value) {
@@ -194,11 +193,21 @@ function markPressed(selector, attribute, value) {
   });
 }
 
-function setBackground(background) {
+async function loadSatelliteLayer() {
+  const frame = await (await fetch(`${SATELLITE_FRAME_URL}?v=${Date.now()}`, { cache: 'no-store' })).json();
+  return L.tileLayer(
+    `https://www.jma.go.jp/bosai/himawari/data/satimg/${frame.basetime}/fd/${frame.validtime}/B13/TBB/{z}/{x}/{y}.jpg`,
+    { maxNativeZoom: 5, maxZoom: 10, attribution: 'Himawari B13 infrared: JMA' }
+  );
+}
+
+async function setBackground(background) {
   if (background === 'satellite') {
-    if (!satelliteLayer) {
-      satelliteLayer = L.imageOverlay(`${SATELLITE_BASE}latest.jpg`, SATELLITE_BOUNDS,
-        { attribution: 'Himawari imagery: JMA / NICT' });
+    try {
+      if (!satelliteLayer) satelliteLayer = await loadSatelliteLayer();
+    } catch (error) {
+      document.getElementById('status').textContent = `Satellite background unavailable (${error.message}).`;
+      return;
     }
     map.removeLayer(osmLayer);
     satelliteLayer.addTo(map);
